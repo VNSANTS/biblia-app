@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
-const LIMITE_DIARIO = 40;
+const LIMITE_DIARIO = 10;
 const MAX_TENTATIVAS_GEMINI = 2;
 
 const SYSTEM_INSTRUCTION = String.raw`

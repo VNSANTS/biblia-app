@@ -93,14 +93,11 @@ ser servido por um servidor HTTP — abrir o `index.html` direto como arquivo
 (`file://`) não funciona. Qualquer servidor estático simples resolve:
 
 ```bash
-# Python
-python3 -m http.server 8000
+npx serve www
 
-# Node (sem instalar nada, usando npx)
-npx serve .
 ```
 
-Depois acesse `http://localhost:8000`.
+Depois acesse `http://localhost:3000`.
 
 ## Publicando no GitHub Pages
 

@@ -103,7 +103,7 @@ export const studyCornerPage = {
         <div id="studyCompareResult"><p>Carregando as outras versões...</p></div>
 
         <div class="settings-section-title" style="margin-top:18px;">Assistente Bíblico</div>
-        <button type="button" id="btnStudyAiExplain" class="btn-primary">${icons.sparkles || '✨'} Pedir explicação ao Assistente</button>
+        <button type="button" id="btnStudyAiExplain" class="btn-primary"><span class="ministry-ai-icon">${icons.angel}</span> Pedir explicação ao Assistente</button>
         <div id="studyAiResult" hidden></div>
 
         <button class="read-btn" id="btnBackToReader" style="margin-top:20px; width:100%;">Voltar à leitura</button>
@@ -147,7 +147,7 @@ export const studyCornerPage = {
     const compareResult = container.querySelector('#studyCompareResult');
     try {
       const textos = await Promise.all(
-        BIBLE_VERSIONS.filter((v) => v.available).map(async (v) => {
+        BIBLE_VERSIONS.filter((v) => v.available !== false).map(async (v) => {
           try {
             const texto = await getVerseFromVersion(v.id, bookIndex, chapterIndex, verseIndex);
             return { label: v.label, texto };

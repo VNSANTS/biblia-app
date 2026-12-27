@@ -262,6 +262,7 @@
   flex-shrink: 0;
 }
 .plan-icon-box svg { width: 22px; height: 22px; }
+.plan-icon-box .assistant-angel-image { width: 30px; height: 30px; object-fit: cover; border-radius: 50%; }
 .plan-info { flex: 1; min-width: 0; }
 .plan-info h4 { font-size: 14px; font-weight: 600; margin: 0 0 4px; color: var(--text-primary); }
 .plan-info p {
@@ -827,7 +828,7 @@
   background: var(--navy-deep);
   z-index: 10;
   padding: 16px 0;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 0 !important;
 }
 .read-subtitle { font-size: 13px; color: var(--text-tertiary); text-align: center; margin-top: 4px; }
 .read-toolbar { display: flex; gap: 10px; padding: 8px 16px; justify-content: center; flex-wrap: wrap; }
@@ -1045,6 +1046,8 @@
 
 /* --- Guia de Ministração --- */
 .ministry-intro { font-size: 13px; color: var(--text-secondary); line-height: 1.6; padding: 4px 4px 16px; }
+.ministry-ai-icon { display: inline-flex; width: 20px; height: 20px; margin-right: 6px; overflow: hidden; border-radius: 50%; vertical-align: middle; }
+.ministry-ai-icon .assistant-angel-image { display: block; width: 100%; height: 100%; object-fit: cover; }
 .ministry-header-card {
   border-radius: 16px;
   padding: 18px 20px;
@@ -1303,7 +1306,7 @@
 @media (max-width: 600px) and (orientation: portrait) {
 
   .read-header {
-    padding: 10px 8px !important;
+    padding: 4px 8px 2px !important;
   }
 
   .read-subtitle {
@@ -1313,7 +1316,7 @@
 
   .read-toolbar {
     gap: 6px !important;
-    padding: 7px 4px !important;
+    padding: 3px 4px !important;
     flex-wrap: nowrap !important;
   }
 
@@ -1334,7 +1337,7 @@
   }
 
   .read-content {
-    padding: 16px 12px 28px !important;
+    padding: 6px 12px 28px !important;
   }
 
   .verse-line {
@@ -1395,7 +1398,7 @@
 
   .read-content {
     max-width: 1200px !important;
-    padding: 10px 5vw 90px !important;
+    padding: 2px 5vw 90px !important;
   }
 
   .verse-line {
@@ -1542,6 +1545,21 @@
 .bottom-nav.compact-menu .nav-item svg {
   width: 22px !important;
   height: 22px !important;
+}
+
+.bottom-nav.compact-menu .nav-item .nav-icon .assistant-angel-image {
+  display: block;
+  width: 24px;
+  height: 24px;
+  object-fit: cover;
+  border-radius: 50%;
+  filter: grayscale(1) sepia(0.35) saturate(0.7) hue-rotate(8deg) brightness(0.88) contrast(0.9);
+}
+
+/* Assistente ativo: anjo em destaque, seguindo o estado dourado dos demais ícones */
+.bottom-nav.compact-menu .nav-item.active .nav-icon .assistant-angel-image {
+  filter: grayscale(0.35) sepia(0.3) saturate(0.8) brightness(0.98) contrast(0.98);
+  box-shadow: 0 0 0 1px rgba(201, 169, 110, 0.65);
 }
 
 .bottom-nav.compact-menu .nav-item span:not(.nav-icon) {
@@ -2570,9 +2588,14 @@
   max-height: 40px !important;
 }
 
-/* Aumenta o desenho (emoji) do botão de estudo do capítulo */
-.read-toolbar #btnExplainChapter {
-  font-size: 20px !important;
+/* Ícone compartilhado do Assistente Bíblico no botão de estudo do capítulo */
+.read-toolbar #btnExplainChapter .assistant-angel-image {
+  display: block;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  object-fit: cover;
+  border-radius: 50%;
 }
 
 /* Reduz somente o desenho do raio (velocidade), mantendo o botão do mesmo tamanho */
@@ -2769,6 +2792,7 @@ img.icon-glyph {
 
 /* Tour de boas-vindas (onboarding) */
 .onboarding-icon { font-size: 48px; text-align: center; margin: 8px 0 12px; }
+.onboarding-icon .assistant-angel-image { width: 48px; height: 48px; object-fit: cover; border-radius: 50%; vertical-align: middle; }
 .onboarding-title { font-family: var(--font-display); font-size: 20px; color: var(--gold); text-align: center; margin: 0 0 10px; }
 .onboarding-text { font-size: 14px; line-height: 1.6; color: var(--text-secondary); text-align: center; margin: 0 0 8px; }
 .onboarding-dots { display: flex; justify-content: center; gap: 6px; margin-top: 12px; }
@@ -2803,6 +2827,8 @@ img.icon-glyph {
   box-shadow: none;
   border: none;
 }
+
+.streak-banner .streak-flame svg { color: var(--gold); }
 
 /* Planos: contador sem girar */
 .plan-progress {
@@ -3074,6 +3100,12 @@ img.icon-glyph {
   width: 28px !important;
   height: 28px !important;
 }
+.selection-toolbar .sel-ico .assistant-angel-image {
+  width: 28px;
+  height: 28px;
+  object-fit: cover;
+  border-radius: 50%;
+}
 
 
 /* Barra de versículo: cinco botões numa fileira */
@@ -3158,13 +3190,29 @@ img.icon-glyph {
 .title-detail-references { margin: 0; padding-left: 20px; color: var(--text-secondary); line-height: 1.6; overflow-wrap: anywhere; }
 .title-detail-references li + li { margin-top: 8px; }
 .title-detail-unavailable { margin: 16px 0; padding: 15px; border: 1px solid var(--border); border-radius: 12px; color: var(--text-secondary); line-height: 1.6; }
-.title-detail-actions { display: flex; flex-wrap: wrap; gap: 9px; margin: 22px 0 12px; }
-.title-detail-actions .read-btn { min-width: min(100%, 150px); }
+.title-detail-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 22px 0 12px;
+}
+.title-detail-actions .read-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  min-height: 56px;
+  box-sizing: border-box;
+  border-radius: 12px;
+  padding: 10px 8px;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 
 @media (max-width: 380px) {
   .title-index-entry { align-items: flex-start; flex-direction: column; gap: 7px; }
-  .title-detail-actions { flex-direction: column; }
-  .title-detail-actions .read-btn { width: 100%; }
 }
 
 /* Celulares largos: tela cheia, sem moldura (abaixo de 900px de largura) */
@@ -3430,20 +3478,9 @@ img.icon-glyph {
 
 /* Botões inferiores alinhados aos cartões */
 .title-detail-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
   width: calc(100% + 32px);
   margin-left: -16px;
   box-sizing: border-box;
-}
-
-.title-detail-actions .read-btn {
-  width: 100%;
-  min-width: 0;
-  min-height: 56px;
-  box-sizing: border-box;
-  border-radius: 12px;
 }
 
 
@@ -3500,6 +3537,25 @@ img.icon-glyph {
 
 .title-detail-page .audio-reading-current {
   border-color: var(--gold) !important;
+  background: var(--gold-soft) !important;
+  box-shadow: 0 0 0 1px var(--gold);
+  transition: background .2s ease, border-color .2s ease;
+}
+
+.title-detail-page .title-detail-text.audio-reading-current {
+  padding: 7px;
+  margin-left: -7px;
+  margin-right: -7px;
+  border-radius: 9px;
+}
+
+.title-detail-page .title-detail-references li.audio-reading-current {
+  padding: 6px 8px;
+  border-radius: 9px;
+}
+
+.read-content .title-study-card.audio-reading-current {
+  border-left-color: var(--gold) !important;
   background: var(--gold-soft) !important;
   box-shadow: 0 0 0 1px var(--gold);
   transition: background .2s ease, border-color .2s ease;
@@ -4471,18 +4527,6 @@ img.icon-glyph {
 }
 
 
-/* Anjo do Assistente: mesma cor e dimensao dos demais icones */
-.bottom-nav.compact-menu .bottom-menu-items .assistant-menu-angel {
-  display: block;
-  flex: 0 0 21px;
-  width: 21px;
-  height: 21px;
-  background-color: currentColor;
-  -webkit-mask: url("../assets/icons/assistant-menu-angel.svg") center / contain no-repeat;
-  mask: url("../assets/icons/assistant-menu-angel.svg") center / contain no-repeat;
-}
-
-
 /* Histórico de conversas do Assistente Bíblico */
 .assistant-page .assistant-history-actions {
   display: flex;
@@ -4898,4 +4942,355 @@ img.icon-glyph {
 
 .read-history-card:last-child {
   margin-bottom: 0;
+}
+
+/* Avatares do Assistente no tema claro: moldura creme e recorte circular. */
+[data-theme="light"] .assistant-page .assistant-message-avatar {
+  box-sizing: border-box;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+[data-theme="light"] .assistant-page .assistant-message-avatar .assistant-angel-image {
+  content: url("../assets/icons/assistant-angel-gold.png");
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 0;
+}
+
+[data-theme="light"] #perfilUsoAssistente .streak-flame {
+  box-sizing: border-box;
+  padding: 0;
+  overflow: visible;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+[data-theme="light"] #perfilUsoAssistente .streak-flame .assistant-angel-image {
+  content: url("../assets/icons/assistant-angel-gold.png");
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 0;
+}
+
+/* Paleta clara da caixa do Assistente Bíblico. */
+[data-theme="light"] .assistant-page .assistant-intro {
+  color: #1a2744;
+  background: linear-gradient(155deg, #fffdf8, #f4eee3);
+  border-color: rgba(26, 39, 68, 0.13);
+  box-shadow: 0 8px 24px rgba(26, 39, 68, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+[data-theme="light"] .assistant-page .assistant-intro h3,
+[data-theme="light"] .assistant-page .assistant-message-role {
+  color: #8a6426;
+}
+
+[data-theme="light"] .assistant-page .assistant-message--bot {
+  color: #1a2744;
+  background: #fff8eb;
+  border-color: rgba(138, 100, 38, 0.28);
+  box-shadow: 0 2px 8px rgba(138, 100, 38, 0.07);
+}
+
+[data-theme="light"] .assistant-page .assistant-form {
+  background: #f8f4ec;
+  border-color: rgba(26, 39, 68, 0.16);
+  box-shadow: 0 2px 8px rgba(26, 39, 68, 0.05);
+}
+
+[data-theme="light"] .assistant-page .assistant-form:focus-within {
+  border-color: #8a6426;
+  box-shadow: 0 0 0 3px rgba(138, 100, 38, 0.18);
+}
+
+[data-theme="light"] .assistant-page .assistant-form .assistant-input {
+  color: #1a2744;
+  caret-color: #8a6426;
+  background: #fffdfa;
+  border-radius: 9px;
+}
+
+[data-theme="light"] .assistant-page .assistant-form .assistant-input::placeholder {
+  color: #596579;
+  opacity: 1;
+}
+
+[data-theme="light"] .assistant-page .assistant-form .assistant-input:focus {
+  border: 0;
+  outline: none;
+  box-shadow: none;
+}
+
+[data-theme="light"] .assistant-page .assistant-form .assistant-history-button {
+  color: #8a6426;
+}
+
+[data-theme="light"] .assistant-page .assistant-form .assistant-history-button--primary {
+  color: #8a6426;
+  background: rgba(138, 100, 38, 0.08);
+}
+
+[data-theme="light"] .assistant-page .assistant-form .assistant-history-button:focus-visible,
+[data-theme="light"] .assistant-page .assistant-form .btn-primary:focus-visible {
+  outline: 2px solid #8a6426;
+  outline-offset: 2px;
+}
+
+[data-theme="light"] .assistant-page .assistant-form .assistant-send-image {
+  display: none;
+}
+
+.assistant-page .assistant-form .btn-primary .assistant-send-svg {
+  display: none;
+}
+
+[data-theme="light"] .assistant-page .assistant-form .btn-primary .assistant-send-svg {
+  display: block;
+  width: 29px;
+  height: 29px;
+  fill: none;
+  stroke: #805d24;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.profile-account-summary .menu-icon {
+  color: var(--gold-light);
+}
+
+[data-theme="light"] .profile-account-summary .menu-icon {
+  color: #805d24;
+  background: rgba(201, 169, 110, 0.14);
+}
+
+/* Preservar os cartões azul-marinho no tema escuro e clarear a conversa no claro. */
+[data-theme="light"] .assistant-page .assistant-intro {
+  color: #1a2744;
+  background: linear-gradient(155deg, #fffdf8, #f4eee3);
+  border-color: rgba(26, 39, 68, 0.13);
+  box-shadow: 0 8px 24px rgba(26, 39, 68, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+[data-theme="light"] .assistant-page .assistant-intro h3,
+[data-theme="light"] .assistant-page .assistant-message-role {
+  color: #8a6426;
+}
+
+[data-theme="light"] .assistant-page .assistant-message--bot {
+  color: #1a2744;
+  background: #fff8eb;
+  border-color: rgba(138, 100, 38, 0.28);
+  box-shadow: 0 2px 8px rgba(138, 100, 38, 0.07);
+}
+
+[data-theme="light"] .assistant-page .assistant-form {
+  background: #f8f4ec;
+  border-color: rgba(26, 39, 68, 0.16);
+  box-shadow: 0 2px 8px rgba(26, 39, 68, 0.05);
+}
+
+[data-theme="light"] .assistant-page .assistant-form:focus-within {
+  border-color: #8a6426;
+  box-shadow: 0 0 0 3px rgba(138, 100, 38, 0.18);
+}
+
+[data-theme="light"] .assistant-page .assistant-form .assistant-input {
+  color: #1a2744;
+  caret-color: #8a6426;
+  background: #fffdfa;
+  border-radius: 9px;
+}
+
+[data-theme="light"] .assistant-page .assistant-form .assistant-input::placeholder {
+  color: #596579;
+  opacity: 1;
+}
+
+[data-theme="light"] .assistant-page .assistant-form .assistant-input:focus {
+  border: 0;
+  outline: none;
+  box-shadow: none;
+}
+
+[data-theme="light"] .assistant-page .assistant-form .assistant-history-button {
+  color: #8a6426;
+}
+
+[data-theme="light"] .assistant-page .assistant-form .assistant-history-button--primary {
+  color: #8a6426;
+  background: rgba(138, 100, 38, 0.08);
+}
+
+[data-theme="light"] .assistant-page .assistant-form .assistant-history-button:focus-visible,
+[data-theme="light"] .assistant-page .assistant-form .btn-primary:focus-visible {
+  outline: 2px solid #8a6426;
+  outline-offset: 2px;
+}
+
+/* Caixa de pergunta com altura automática, mantendo envio alinhado no mesmo grid. */
+.assistant-page .assistant-form {
+  grid-template-rows: minmax(56px, auto) auto;
+}
+
+.assistant-page .assistant-form .assistant-input {
+  min-height: 56px;
+  height: 56px;
+  max-height: 140px;
+  resize: none;
+  overflow-x: hidden;
+  overflow-y: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* =========================================================
+   LEITOR — CONTROLES NO CABEÇALHO EM PAISAGEM
+   A barra é movida pelo reader.js; aqui apenas organizamos
+   o cabeçalho e dimensionamos os cinco controles.
+   ========================================================= */
+@media (orientation: landscape) {
+  body.reader-toolbar-landscape .app-header {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) !important;
+    align-items: center !important;
+    column-gap: 6px !important;
+    padding: max(4px, env(safe-area-inset-top, 0px)) 8px 4px !important;
+  }
+
+  body.reader-toolbar-landscape .reader-header-book {
+    min-width: 0 !important;
+    display: flex !important;
+    align-items: baseline !important;
+    justify-content: flex-start !important;
+    gap: 8px !important;
+    white-space: nowrap !important;
+  }
+
+  body.reader-toolbar-landscape .reader-header-book h1 {
+    min-width: 0 !important;
+    font-size: clamp(13px, 2.4vw, 18px) !important;
+    line-height: 1.15 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  body.reader-toolbar-landscape .reader-header-book .read-subtitle {
+    flex: 0 0 auto !important;
+    margin: 0 !important;
+    font-size: 11px !important;
+    line-height: 1.15 !important;
+    white-space: nowrap !important;
+  }
+
+  body.reader-toolbar-landscape .app-header h1 {
+    min-width: 0 !important;
+    font-size: clamp(13px, 2.4vw, 18px) !important;
+    line-height: 1.15 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  body.reader-toolbar-landscape .app-header > .read-toolbar {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-wrap: nowrap !important;
+    gap: 4px !important;
+    width: auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  body.reader-toolbar-landscape .app-header > .read-toolbar .tool-btn {
+    box-sizing: border-box !important;
+    flex: 0 0 32px !important;
+    width: 32px !important;
+    min-width: 32px !important;
+    max-width: 32px !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 !important;
+    justify-content: center !important;
+    border-radius: 8px !important;
+  }
+
+  body.reader-toolbar-landscape .app-header > .header-actions {
+    min-width: 0 !important;
+    justify-self: end !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+  }
+
+  body.reader-toolbar-landscape .app-header .header-actions button,
+  body.reader-toolbar-landscape .app-header .header-actions .icon-btn {
+    flex: 0 0 32px !important;
+    width: 32px !important;
+    min-width: 32px !important;
+    height: 32px !important;
+    min-height: 32px !important;
+  }
+}
+
+
+/* =========================================================
+   LEITOR — LIVRO E CAPÍTULO JUNTOS TAMBÉM EM RETRATO
+   A barra de narração permanece abaixo do cabeçalho.
+   ========================================================= */
+@media (orientation: portrait) {
+  body.reader-header-active .app-header {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    padding: max(6px, env(safe-area-inset-top, 0px)) 10px 6px !important;
+  }
+
+  body.reader-header-active .reader-header-book {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    align-items: baseline !important;
+    justify-content: flex-start !important;
+    gap: 6px !important;
+    white-space: nowrap !important;
+  }
+
+  body.reader-header-active .reader-header-book h1 {
+    flex: 0 1 auto !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    font-size: clamp(16px, 5vw, 22px) !important;
+    line-height: 1.15 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  body.reader-header-active .reader-header-book .read-subtitle {
+    flex: 0 0 auto !important;
+    margin: 0 !important;
+    font-size: 12px !important;
+    line-height: 1.15 !important;
+    text-align: left !important;
+    white-space: nowrap !important;
+  }
+
+  body.reader-header-active .app-header > .header-actions {
+    flex: 0 0 auto !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+  }
 }

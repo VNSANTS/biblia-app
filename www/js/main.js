@@ -37,6 +37,10 @@ import { diaryListPage } from './features/diary/diaryList.js';
 import { diaryThemePage } from './features/diary/diaryTheme.js';
 import { titleIndexPage } from './features/bible/titleIndex.js';
 import { titleStudyDetailPage } from './features/bible/titleStudyDetail.js';
+import { initBrowserMediaPlaybackSync } from './features/audio/browserMediaPlaybackSync.mjs';
+
+// Sincronizador global: permanece ativo mesmo quando a rota de estudo é desmontada.
+initBrowserMediaPlaybackSync();
 
 // Fecha o menu flutuante depois de escolher um item.
 document.addEventListener('click', (e) => {
@@ -50,12 +54,13 @@ document.addEventListener('click', (e) => {
 const NAV_ICONS = {
   home: icons.home,
   bible: icons.bibleNav,
+  'title-index': icons.list,
   audio: icons.audio,
   prayer: icons.prayer,
   diary: icons.diary,
   profile: icons.profile,
   favorites: '♥',
-  assistant: '<span class="assistant-menu-angel" aria-hidden="true"></span>',
+  assistant: icons.angel,
   settings: icons.settings
 };
 
@@ -127,8 +132,8 @@ function initRoutes() {
   registerRoute('/biblia/:book', chapterGridPage, { title: 'Bíblia Sagrada', navKey: 'bible', showBack: true, showSearch: true });
   registerRoute('/biblia/:book/:chapter', verseGridPage, { title: 'Bíblia Sagrada', navKey: 'bible', showBack: true, showSearch: true });
   registerRoute('/biblia/:book/:chapter/versiculo/:verse', readerPage, { title: 'Bíblia Sagrada', navKey: 'bible', showBack: true, showSearch: true });
-  registerRoute('/indice-titulos', titleIndexPage, { title: 'Índice de Títulos', navKey: null, showBack: true });
-  registerRoute('/indice-titulos/estudo/:book/:chapter/:verse', titleStudyDetailPage, { title: 'Estudo da Passagem', navKey: null, showBack: true });
+  registerRoute('/indice-titulos', titleIndexPage, { title: 'Índice de Títulos', navKey: 'title-index', showBack: true });
+  registerRoute('/indice-titulos/estudo/:book/:chapter/:verse', titleStudyDetailPage, { title: 'Estudo da Passagem', navKey: 'title-index', showBack: true });
   registerRoute('/oracao', prayerPage, { title: 'Oração Diária', navKey: 'prayer' });
   registerRoute('/quiz', quizPage, { title: 'Quiz Bíblico', navKey: null, showBack: true });
   registerRoute('/ministracao', ministryListPage, { title: 'Guia de Ministração', navKey: null, showBack: true });
@@ -142,7 +147,7 @@ function initRoutes() {
   registerRoute('/versiculos-lidos', readHistoryPage, { title: 'Versículos Lidos', navKey: null, showBack: true });
   registerRoute('/favoritos', reviewPage, { title: 'Meus Marcadores', navKey: null, showBack: true });
   registerRoute('/anotacoes', reviewPage, { title: 'Meus Marcadores', navKey: null, showBack: true });
-  registerRoute('/assistente', assistantPage, { title: 'Assistente Bíblico', navKey: null, showBack: true });
+  registerRoute('/assistente', assistantPage, { title: 'Assistente Bíblico', navKey: 'assistant', showBack: true });
   registerRoute('/configuracoes', settingsPage, { title: 'Configurações', navKey: 'settings', showBack: true });
   setNotFound(notFoundPage);
 

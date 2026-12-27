@@ -41,3 +41,18 @@ gerar_*.py
 inserir_*.py
 codex-session-*.md
 __pycache__/
+
+# Temporários e cache local
+/tmp/
+/supabase/.temp/
+
+# Candidatos de auditoria e diagnósticos
+*.candidate.*
+*.failed-version-cache-*
+*.tmp
+
+# Assets web gerados pelo Capacitor
+/android/app/src/main/assets/public/
+/android/app/src/main/assets/public.backup_*/
+/android/app/src/main/assets/public.anterior_*/
+/android/app/src/main/assets/public-*/
