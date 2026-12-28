@@ -1,4 +1,5 @@
 import { el } from '../../utils/dom.js';
+import { createQuizImportPanel } from './quizAdminImport.js';
 import {
   quizRepository,
   QuizTableNotConfiguredError,
@@ -56,10 +57,10 @@ export const quizAdminListPage = {
     const list = el('div', { className: 'quiz-admin-list' });
     const filters = el('form', { className: 'quiz-admin-filters' }, [search, category, state]);
     const newQuestionLink = el('a', {
-      className: 'read-btn quiz-admin-create-disabled',
+      className: 'quiz-admin-create-button quiz-admin-create-disabled',
       'aria-disabled': 'true',
       title: 'Aguarde a confirmação da configuração do banco.',
-    }, '+ Nova pergunta');
+    }, 'Nova pergunta');
     function setMutationsEnabled(enabled) {
       if (enabled) {
         newQuestionLink.setAttribute('href', '#/quiz/admin/nova');
@@ -83,10 +84,14 @@ export const quizAdminListPage = {
       list.replaceChildren();
     }
     const header = el('div', { className: 'quiz-admin-list-header' }, [
-      el('div', {}, [el('h2', {}, 'Gerenciador do Quiz'), el('p', {}, 'Perguntas publicadas ficam disponíveis para todos os jogadores.')]),
-      newQuestionLink,
+      el('div', {}, [el('p', {}, 'Perguntas publicadas ficam disponíveis para todos os jogadores.')]),
     ]);
-    page.append(header, filters, status, list);
+    const importPanel = createQuizImportPanel({
+      isAlive,
+      onComplete: () => reload(),
+    });
+
+    page.append(header, importPanel, newQuestionLink, filters, status, list);
     container.replaceChildren(page);
 
     async function reload() {

@@ -58,6 +58,10 @@ async function loadRankingRules() {
 }
 
 async function loadAdminList(repository = {}) {
+  global.__quizAdminImportPanel = () => ({
+    tag: 'quiz-import-panel-stub',
+    children: [],
+  });
   global.__quizAdminListRepository = repository;
   const repositoryModule = await loadRepository(makeClient());
   global.__quizAdminListTableError = repositoryModule.QuizTableNotConfiguredError;
@@ -66,6 +70,7 @@ async function loadAdminList(repository = {}) {
   global.__quizAdminListMessage = repositoryModule.QUIZ_TABLE_NOT_CONFIGURED_MESSAGE;
   let source = fs.readFileSync('www/js/features/quiz/quizAdminList.js', 'utf8');
   source = source.replace("import { el } from '../../utils/dom.js';", 'const el = global.__quizAdminListEl;');
+  source = source.replace("import { createQuizImportPanel } from './quizAdminImport.js';", 'const createQuizImportPanel = global.__quizAdminImportPanel;');
   source = source.replace(/import \{[\s\S]*?\} from '\.\.\/\.\.\/data-access\/quizRepository\.js';/, "const { quizRepository, QuizTableNotConfiguredError, isQuizManagerApiMissing, QUIZ_TABLE_NOT_CONFIGURED_TITLE, QUIZ_TABLE_NOT_CONFIGURED_MESSAGE } = global.__quizAdminListBindings;");
   global.__quizAdminListBindings = {
     quizRepository: repository,
@@ -812,7 +817,7 @@ test('PGRST205 mostra estado aguardando configuração e bloqueia cadastro', asy
   const cleanup = await quizAdminListPage.render(container);
   const nodes = flattenQuizDom(container);
   const text = nodes.map((node) => node.textContent).join(' ');
-  const createLink = nodes.find((node) => node.tag === 'a' && node.textContent === '+ Nova pergunta');
+  const createLink = nodes.find((node) => node.tag === 'a' && node.textContent === 'Nova pergunta');
   assert.equal(adminListCalls, 1);
   assert.match(text, /Gerenciador aguardando configuração/);
   assert.match(text, /O banco de perguntas administrativas ainda não foi configurado\. As perguntas locais do quiz continuam funcionando normalmente\./);
@@ -889,7 +894,7 @@ test('RPC administrativa ausente mostra configuração pendente, sem mascarar PG
   const cleanup = await quizAdminListPage.render(container);
   const nodes = flattenQuizDom(container);
   const text = nodes.map((node) => node.textContent).join(' ');
-  const createLink = nodes.find((node) => node.tag === 'a' && node.textContent === '+ Nova pergunta');
+  const createLink = nodes.find((node) => node.tag === 'a' && node.textContent === 'Nova pergunta');
   assert.match(text, /Gerenciador aguardando configuração/);
   assert.doesNotMatch(text, /PGRST202|schema cache/);
   assert.equal(createLink.attributes.href, undefined);
@@ -972,4 +977,302 @@ test('banco legado preserva 40 perguntas e sorteio de 10 sem duplicação', asyn
   assert.equal(round.length, 10);
   assert.equal(new Set(round).size, 10);
   assert.equal(JSON.stringify(QUIZ_QUESTIONS), snapshot);
+});
+
+
+async function loadQuizImportModule(options = {}) {
+  const repositoryModule = await loadRepository(makeClient());
+  global.__quizImportBindings = {
+    quizRepository: options.repository || {
+      async ensureAdminTableAvailable() {},
+      async createQuestion(question) { return question; },
+    },
+    validateQuizQuestion: repositoryModule.validateQuizQuestion,
+  };
+
+  global.__quizImportEl = (tag, props = {}, children = []) => {
+    const node = {
+      tag,
+      ...props,
+      attributes: { ...props },
+      children: [],
+      textContent: '',
+      listeners: {},
+      classList: {
+        add() {},
+        remove() {},
+        toggle() {},
+      },
+      append(...items) {
+        for (const item of items) {
+          if (Array.isArray(item)) {
+            this.append(...item);
+          } else if (typeof item === 'string' || typeof item === 'number') {
+            this.textContent += String(item);
+          } else if (item !== null && item !== undefined && item !== false) {
+            this.appendChild(item);
+          }
+        }
+      },
+      appendChild(item) {
+        this.children.push(item);
+        return item;
+      },
+      replaceChildren(...items) {
+        this.children = [];
+        this.textContent = '';
+        this.append(...items);
+      },
+      addEventListener(name, handler) {
+        this.listeners[name] = handler;
+      },
+    };
+
+    node.append(...(Array.isArray(children) ? children : [children]));
+    return node;
+  };
+
+  let moduleSource = fs.readFileSync(
+    'www/js/features/quiz/quizAdminImport.js',
+    'utf8'
+  );
+
+  moduleSource = moduleSource.replace(
+    "import { el } from '../../utils/dom.js';",
+    'const el = global.__quizImportEl;'
+  );
+
+  moduleSource = moduleSource.replace(
+    /import \{[\s\S]*?\} from '\.\.\/\.\.\/data-access\/quizRepository\.js';/,
+    'const { quizRepository, validateQuizQuestion } = global.__quizImportBindings;'
+  );
+
+  moduleSource += `\n// import fixture ${Math.random()}\n`;
+
+  const module = await import(
+    `data:text/javascript;base64,${Buffer.from(moduleSource).toString('base64')}`
+  );
+
+  const panel = module.createQuizImportPanel({
+    isAlive: options.isAlive || (() => true),
+    onComplete: options.onComplete || (() => {}),
+  });
+
+  const nodes = flattenQuizDom(panel);
+  const input = nodes.find((node) => node.tag === 'input');
+  const choose = nodes.find((node) => node.tag === 'button' && node.textContent.includes('Selecionar arquivo JSON'));
+  const confirm = nodes.find((node) => node.tag === 'button' && node.textContent.includes('Importar perguntas válidas'));
+  const status = nodes.find((node) => node.attributes?.role === 'status');
+  const preview = nodes.find((node) => node.className === 'quiz-admin-import-preview');
+
+  return { ...module, panel, input, choose, confirm, status, preview, nodes };
+}
+
+async function selectImportFile(fixture, questions, name = 'perguntas.json') {
+  fixture.input.files = [{
+    name,
+    async text() { return JSON.stringify({ questions }); },
+  }];
+  await fixture.input.listeners.change();
+}
+
+const validImportQuestion = (overrides = {}) => ({
+  question: 'Quem construiu a arca?',
+  options: ['Noé', 'Moisés', 'Abraão', 'Davi'],
+  correct: 0,
+  explanation: 'Noé construiu a arca conforme a narrativa bíblica.',
+  reference: 'Gênesis 6:14',
+  category: 'Geral',
+  difficulty: 'medium',
+  ...overrides,
+});
+
+test('importador aceita JSON com questions e lista direta', async () => {
+  const { normalizePayload } = await loadQuizImportModule();
+  const question = validImportQuestion();
+
+  assert.deepEqual(normalizePayload({ questions: [question] }), [question]);
+  assert.deepEqual(normalizePayload([question]), [question]);
+});
+
+test('importador rejeita JSON vazio, formato inválido e mais de 100 perguntas', async () => {
+  const { normalizePayload } = await loadQuizImportModule();
+
+  assert.throws(() => normalizePayload({}), /lista de perguntas/i);
+  assert.throws(() => normalizePayload({ questions: [] }), /não contém perguntas/i);
+  assert.throws(
+    () => normalizePayload({ questions: Array.from({ length: 101 }, () => validImportQuestion()) }),
+    /limite é de 100/i
+  );
+});
+
+test('importador separa perguntas válidas e inválidas usando o validador real', async () => {
+  const { validateBatch } = await loadQuizImportModule();
+
+  const batch = validateBatch([
+    validImportQuestion(),
+    validImportQuestion({ correct: 8 }),
+    validImportQuestion({ options: ['A', 'B'] }),
+  ]);
+
+  assert.equal(batch.length, 3);
+  assert.equal(batch[0].valid, true);
+  assert.equal(batch[1].valid, false);
+  assert.equal(batch[2].valid, false);
+  assert.match(batch[1].error, /alternativas corretas/i);
+  assert.match(batch[2].error, /quatro alternativas/i);
+});
+
+
+test('importador rejeita arquivo acima de 1 MB antes de ler seu conteúdo', async () => {
+  const fixture = await loadQuizImportModule();
+  let readCalled = false;
+
+  fixture.input.files = [{
+    name: 'perguntas.json',
+    size: 1024 * 1024 + 1,
+    async text() {
+      readCalled = true;
+      return JSON.stringify({ questions: [validImportQuestion()] });
+    },
+  }];
+
+  await fixture.input.listeners.change();
+
+  assert.equal(readCalled, false);
+  assert.equal(fixture.confirm.disabled, true);
+  assert.match(fixture.status.textContent, /limite de 1 MB/i);
+});
+
+test('painel importa perguntas válidas como rascunho e atualiza a lista', async () => {
+  const calls = [];
+  let availabilityChecks = 0;
+  let completed = 0;
+
+  const fixture = await loadQuizImportModule({
+    repository: {
+      async ensureAdminTableAvailable() { availabilityChecks++; },
+      async createQuestion(question) { calls.push(question); },
+    },
+    onComplete() { completed++; },
+  });
+
+  await selectImportFile(fixture, [
+    validImportQuestion(),
+    validImportQuestion({ question: 'Quem recebeu os Dez Mandamentos?' }),
+  ]);
+
+  assert.equal(fixture.confirm.disabled, false);
+  await fixture.confirm.listeners.click();
+
+  assert.equal(availabilityChecks, 1);
+  assert.equal(calls.length, 2);
+  assert.ok(calls.every((item) => item.status === 'draft'));
+  assert.equal(completed, 1);
+  assert.match(fixture.status.textContent, /2 pergunta\(s\) importada\(s\)/);
+});
+
+test('painel continua importando quando uma pergunta individual falha', async () => {
+  const calls = [];
+  let completed = 0;
+
+  const fixture = await loadQuizImportModule({
+    repository: {
+      async ensureAdminTableAvailable() {},
+      async createQuestion(question) {
+        calls.push(question);
+        if (question.question.includes('falha')) throw new Error('Erro simulado');
+      },
+    },
+    onComplete() { completed++; },
+  });
+
+  await selectImportFile(fixture, [
+    validImportQuestion({ question: 'Primeira pergunta' }),
+    validImportQuestion({ question: 'Pergunta com falha' }),
+    validImportQuestion({ question: 'Terceira pergunta' }),
+  ]);
+
+  await fixture.confirm.listeners.click();
+
+  assert.equal(calls.length, 3);
+  assert.equal(completed, 1);
+  assert.match(fixture.status.textContent, /2 pergunta\(s\) importada\(s\)/);
+  assert.match(fixture.status.textContent, /1 falha\(s\)/);
+  assert.match(fixture.preview.children.map((node) => node.textContent).join(' '), /Pergunta 2/);
+});
+
+test('painel não cria perguntas quando a verificação administrativa falha', async () => {
+  let createCalls = 0;
+
+  const fixture = await loadQuizImportModule({
+    repository: {
+      async ensureAdminTableAvailable() { throw new Error('Acesso administrativo expirado'); },
+      async createQuestion() { createCalls++; },
+    },
+  });
+
+  await selectImportFile(fixture, [validImportQuestion()]);
+  await fixture.confirm.listeners.click();
+
+  assert.equal(createCalls, 0);
+  assert.match(fixture.status.textContent, /0 pergunta\(s\) importada\(s\)/);
+  assert.match(fixture.preview.children.map((node) => node.textContent).join(' '), /Acesso administrativo expirado/);
+});
+
+test('painel impede duas importações simultâneas', async () => {
+  let release;
+  let createCalls = 0;
+
+  const fixture = await loadQuizImportModule({
+    repository: {
+      async ensureAdminTableAvailable() {},
+      async createQuestion() {
+        createCalls++;
+        await new Promise((resolve) => { release = resolve; });
+      },
+    },
+  });
+
+  await selectImportFile(fixture, [validImportQuestion()]);
+
+  const first = fixture.confirm.listeners.click();
+  await Promise.resolve();
+  await Promise.resolve();
+
+  const second = fixture.confirm.listeners.click();
+  await second;
+
+  assert.equal(createCalls, 1);
+  release();
+  await first;
+  assert.equal(createCalls, 1);
+});
+
+test('painel não atualiza a tela nem recarrega a lista após sair da rota', async () => {
+  let active = true;
+  let completed = 0;
+  let release;
+
+  const fixture = await loadQuizImportModule({
+    isAlive: () => active,
+    repository: {
+      async ensureAdminTableAvailable() {},
+      async createQuestion() {
+        await new Promise((resolve) => { release = resolve; });
+      },
+    },
+    onComplete() { completed++; },
+  });
+
+  await selectImportFile(fixture, [validImportQuestion()]);
+  const importing = fixture.confirm.listeners.click();
+
+  await Promise.resolve();
+  await Promise.resolve();
+  active = false;
+  release();
+  await importing;
+
+  assert.equal(completed, 0);
 });
