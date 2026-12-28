@@ -21,6 +21,9 @@ import { readHistoryPage } from './features/bible/readHistory.js';
 import { searchPage } from './features/bible/search.js';
 import { prayerPage } from './features/prayer/prayer.js';
 import { quizPage } from './features/quiz/quiz.js';
+import { quizRankingPage } from './features/quiz/quizRanking.js';
+import { quizAdminListPage } from './features/quiz/quizAdminList.js';
+import { quizAdminFormPage } from './features/quiz/quizAdminForm.js';
 import { profilePage } from './features/profile/profile.js';
 import { settingsPage } from './features/settings/settings.js';
 import { ministryListPage } from './features/ministry/ministryList.js';
@@ -58,6 +61,7 @@ const NAV_ICONS = {
   audio: icons.audio,
   prayer: icons.prayer,
   diary: icons.diary,
+  quiz: icons.quiz,
   profile: icons.profile,
   favorites: '♥',
   assistant: icons.angel,
@@ -135,7 +139,11 @@ function initRoutes() {
   registerRoute('/indice-titulos', titleIndexPage, { title: 'Índice de Títulos', navKey: 'title-index', showBack: true });
   registerRoute('/indice-titulos/estudo/:book/:chapter/:verse', titleStudyDetailPage, { title: 'Estudo da Passagem', navKey: 'title-index', showBack: true });
   registerRoute('/oracao', prayerPage, { title: 'Oração Diária', navKey: 'prayer' });
-  registerRoute('/quiz', quizPage, { title: 'Quiz Bíblico', navKey: null, showBack: true });
+  registerRoute('/quiz', quizPage, { title: 'Quiz Bíblico', navKey: 'quiz', showBack: true });
+  registerRoute('/quiz/ranking', quizRankingPage, { title: 'Ranking do Quiz', navKey: 'quiz', showBack: true });
+  registerRoute('/quiz/admin', quizAdminListPage, { title: 'Gerenciador do Quiz', navKey: 'quiz', showBack: true });
+  registerRoute('/quiz/admin/nova', quizAdminFormPage, { title: 'Nova pergunta', navKey: 'quiz', showBack: true });
+  registerRoute('/quiz/admin/editar/:id', quizAdminFormPage, { title: 'Editar pergunta', navKey: 'quiz', showBack: true });
   registerRoute('/ministracao', ministryListPage, { title: 'Guia de Ministração', navKey: null, showBack: true });
   registerRoute('/ministracao/:id', ministryDetailPage, { title: 'Guia de Ministração', navKey: null, showBack: true });
   registerRoute('/planos', plansListPage, { title: 'Planos de Leitura', navKey: null, showBack: true });

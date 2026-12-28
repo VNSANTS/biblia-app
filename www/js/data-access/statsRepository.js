@@ -9,7 +9,14 @@ const DEFAULT_STATS = {
   readDays: [],
   bestStreak: 0,
   perfectQuizCount: 0,
+  quizTotalPoints: 0,
+  quizGamesPlayed: 0,
+  quizCorrectAnswers: 0,
+  quizTotalQuestions: 0,
+  quizGames: [],
 };
+
+const MAX_LOCAL_QUIZ_HISTORY = 300;
 
 function clone(value) {
   return JSON.parse(JSON.stringify(value));
@@ -55,6 +62,23 @@ function validateStats(saved) {
     ) {
       return { ok: false, motivo: `contador-invalido-${key}` };
     }
+  }
+
+  for (const key of ['quizTotalPoints', 'quizGamesPlayed', 'quizCorrectAnswers', 'quizTotalQuestions']) {
+    if (!Number.isSafeInteger(stats[key]) || stats[key] < 0) {
+      return { ok: false, motivo: `contador-invalido-${key}` };
+    }
+  }
+
+  if (!Array.isArray(stats.quizGames) || !stats.quizGames.every((game) =>
+    isPlainObject(game) && typeof game.id === 'string' && game.id.length > 0 &&
+    typeof game.playedAt === 'string' && !Number.isNaN(Date.parse(game.playedAt)) &&
+    Number.isSafeInteger(game.correctAnswers) && game.correctAnswers >= 0 &&
+    Number.isSafeInteger(game.totalQuestions) && game.totalQuestions > 0 && game.totalQuestions <= 10 &&
+    game.correctAnswers <= game.totalQuestions && game.points === game.correctAnswers * 10 &&
+    typeof game.perfect === 'boolean' && game.perfect === (game.correctAnswers === game.totalQuestions)
+  ) || new Set(stats.quizGames.map((game) => game.id)).size !== stats.quizGames.length) {
+    return { ok: false, motivo: 'historico-de-quiz-invalido' };
   }
 
   return { ok: true, stats };
@@ -362,6 +386,42 @@ export const statsRepository = {
     stats.perfectQuizCount += 1;
 
     return writeStats(stats, state.raw);
+  },
+
+  registerQuizMatch({ id, correctAnswers, totalQuestions, playedAt = new Date().toISOString() } = {}) {
+    const state = readStatsState();
+    if (!state.ok) return false;
+    if (typeof id !== 'string' || !id.trim() || id.length > 120 ||
+        !Number.isSafeInteger(correctAnswers) || !Number.isSafeInteger(totalQuestions) ||
+        totalQuestions < 1 || totalQuestions > 10 || correctAnswers < 0 || correctAnswers > totalQuestions ||
+        typeof playedAt !== 'string' || Number.isNaN(Date.parse(playedAt))) return false;
+
+    const stats = state.stats;
+    if (stats.quizGames.some((game) => game.id === id)) return true;
+    const perfect = correctAnswers === totalQuestions;
+    const points = correctAnswers * 10;
+    stats.quizTotalPoints += points;
+    stats.quizGamesPlayed += 1;
+    stats.quizCorrectAnswers += correctAnswers;
+    stats.quizTotalQuestions += totalQuestions;
+    if (perfect) stats.perfectQuizCount += 1;
+    stats.quizGames = [{ id, playedAt, correctAnswers, totalQuestions, points, perfect }, ...stats.quizGames]
+      .slice(0, MAX_LOCAL_QUIZ_HISTORY);
+    return writeStats(stats, state.raw);
+  },
+
+  getQuizStats() {
+    const stats = getReadableStats();
+    if (!stats) return null;
+    return {
+      totalPoints: stats.quizTotalPoints,
+      gamesPlayed: stats.quizGamesPlayed,
+      correctAnswers: stats.quizCorrectAnswers,
+      accuracyPercent: stats.quizTotalQuestions ? Math.round((stats.quizCorrectAnswers / stats.quizTotalQuestions) * 100) : 0,
+      perfectGames: stats.perfectQuizCount,
+      history: clone(stats.quizGames),
+      historyLimited: stats.quizGamesPlayed > stats.quizGames.length,
+    };
   },
 
   getPerfectQuizCount() {

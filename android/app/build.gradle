@@ -48,7 +48,7 @@ android {
         applicationId "com.biblia.deestudo"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 6
+        versionCode 7
         versionName "3.1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
@@ -68,7 +68,7 @@ android {
 android.applicationVariants.all { variant ->
     if (variant.name == 'productionDebug') {
         variant.outputs.all { output ->
-            output.outputFileName = 'BibliaDeEstudoLS_BUILD247_20261219.apk'
+            output.outputFileName = 'BibliaDeEstudoLS_BUILD248_20261228.apk'
         }
     }
 }

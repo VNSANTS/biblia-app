@@ -946,3 +946,55 @@ body.light .speed-selection-menu .speed-option:focus {
   border-color: var(--border) !important;
   box-shadow: 0 5px 20px rgba(0, 0, 0, 0.4) !important;
 }
+
+
+/* =========================================================
+   MENU FLUTUANTE — 9 ATALHOS E ALTURA RESPONSIVA
+   ========================================================= */
+
+.bottom-nav.compact-menu .bottom-menu-items {
+  max-height: calc(100dvh - 104px) !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  transition: visibility 0s linear 1.3s !important;
+}
+
+.bottom-nav.compact-menu .bottom-menu-items::-webkit-scrollbar {
+  display: none;
+}
+
+/* Entrada em cascata: nove atalhos */
+.bottom-nav.compact-menu .bottom-menu-items .nav-item:nth-child(1) { transition-delay: 0ms !important; }
+.bottom-nav.compact-menu .bottom-menu-items .nav-item:nth-child(2) { transition-delay: 90ms !important; }
+.bottom-nav.compact-menu .bottom-menu-items .nav-item:nth-child(3) { transition-delay: 180ms !important; }
+.bottom-nav.compact-menu .bottom-menu-items .nav-item:nth-child(4) { transition-delay: 270ms !important; }
+.bottom-nav.compact-menu .bottom-menu-items .nav-item:nth-child(5) { transition-delay: 360ms !important; }
+.bottom-nav.compact-menu .bottom-menu-items .nav-item:nth-child(6) { transition-delay: 450ms !important; }
+.bottom-nav.compact-menu .bottom-menu-items .nav-item:nth-child(7) { transition-delay: 540ms !important; }
+.bottom-nav.compact-menu .bottom-menu-items .nav-item:nth-child(8) { transition-delay: 630ms !important; }
+.bottom-nav.compact-menu .bottom-menu-items .nav-item:nth-child(9) { transition-delay: 720ms !important; }
+
+/* Abertura: começa pelo atalho mais próximo da Bíblia */
+.bottom-nav.compact-menu.menu-open .bottom-menu-items .nav-item:nth-child(1) { transition-delay: 720ms !important; }
+.bottom-nav.compact-menu.menu-open .bottom-menu-items .nav-item:nth-child(2) { transition-delay: 630ms !important; }
+.bottom-nav.compact-menu.menu-open .bottom-menu-items .nav-item:nth-child(3) { transition-delay: 540ms !important; }
+.bottom-nav.compact-menu.menu-open .bottom-menu-items .nav-item:nth-child(4) { transition-delay: 450ms !important; }
+.bottom-nav.compact-menu.menu-open .bottom-menu-items .nav-item:nth-child(5) { transition-delay: 360ms !important; }
+.bottom-nav.compact-menu.menu-open .bottom-menu-items .nav-item:nth-child(6) { transition-delay: 270ms !important; }
+.bottom-nav.compact-menu.menu-open .bottom-menu-items .nav-item:nth-child(7) { transition-delay: 180ms !important; }
+.bottom-nav.compact-menu.menu-open .bottom-menu-items .nav-item:nth-child(8) { transition-delay: 90ms !important; }
+.bottom-nav.compact-menu.menu-open .bottom-menu-items .nav-item:nth-child(9) { transition-delay: 0ms !important; }
+
+
+/* AJUSTE INDIVIDUAL — ÍCONE DO QUIZ NO MENU */
+.bottom-nav.compact-menu .bottom-menu-items
+.nav-item[data-nav-key="quiz"] .nav-icon svg {
+  width: 24px !important;
+  height: 24px !important;
+  max-width: none !important;
+  max-height: none !important;
+}
