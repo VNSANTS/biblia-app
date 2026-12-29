@@ -1,20 +1,33 @@
 // A lente só altera o fundo da barra. O centro neutro mantém os controles nítidos.
-function mountOptics(dock) {
+export function mountOptics(dock, key) {
   if (!window.ResizeObserver || !window.CSS?.supports('backdrop-filter', 'url(#dock-optics)')) return;
-  const map = dock.querySelector('#dock-map');
+  const ns = 'http://www.w3.org/2000/svg';
+  const defs = document.createElementNS(ns,'svg');
+  const id = key + '-optics';
+  defs.setAttribute('aria-hidden','true');
+  defs.setAttribute('class','optics');
+  defs.innerHTML = `<defs><filter id="${id}" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feImage id="${key}-map" width="100%" height="100%" preserveAspectRatio="none" result="map"/>
+    <feDisplacementMap in="SourceGraphic" in2="map" scale="30" xChannelSelector="R" yChannelSelector="G"/>
+  </filter></defs>`;
+  const map = defs.querySelector('feImage');
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
+  dock.prepend(defs);
 
   function draw() {
-    const w = dock.offsetWidth;
-    const h = dock.offsetHeight;
+    // Limita a textura do mapa nas telas grandes.
+    const scale = Math.min(1, 610 / Math.max(dock.offsetWidth, dock.offsetHeight));
+    const w = Math.round(dock.offsetWidth * scale);
+    const h = Math.round(dock.offsetHeight * scale);
     if (!w || !h || (canvas.width === w && canvas.height === h)) return;
     canvas.width = w;
     canvas.height = h;
     const pixels = ctx.createImageData(w, h);
-    const r = Math.min(w, h) / 2;
-    const edge = Math.min(11, r * 0.6);
+    const r = Math.min(w/2, h/2, parseFloat(getComputedStyle(dock).borderTopLeftRadius) * scale);
+    const edge = Math.min(15 * scale, r * 0.68);
+    if (!edge) return;
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
         const px = x + .5 - w / 2;
@@ -32,9 +45,15 @@ function mountOptics(dock) {
     }
     ctx.putImageData(pixels, 0, 0);
     map.setAttribute('href', canvas.toDataURL());
-    dock.classList.add('has-optics');
+    dock.style.setProperty('--lens', 'url(#' + id + ')');
   }
-  new ResizeObserver(draw).observe(dock);
+  const observer = new ResizeObserver(draw);
+  observer.observe(dock);
+  return () => {
+    observer.disconnect();
+    dock.style.removeProperty('--lens');
+    defs.remove();
+  };
 }
 
 export function initDock(icons, navigateTo) {
@@ -42,31 +61,10 @@ export function initDock(icons, navigateTo) {
   const menu = dock.querySelector('#moreMenu');
   const toggle = dock.querySelector('#bottomMenuToggle');
   const links = [...dock.querySelectorAll('[data-nav-key]')];
-  const slots = [...dock.querySelectorAll('.dock-links button')];
-  const drop = dock.querySelector('.dock-drop');
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let previous = null;
-  let morph;
-
-  function indicate(target) {
-    const index = slots.indexOf(target);
-    drop.hidden = index < 0;
-    const direction = Math.sign(index - previous);
-    drop.style.transform = 'translateX(' + index * 100 + '%)';
-    if (index >= 0 && previous !== null && direction && !reduced.matches && drop.animate) {
-      // A posição fica a cargo do CSS, que retoma do ponto atual em uma inversão.
-      morph?.cancel();
-      const tail = direction > 0 ? '60% 42% 42% 60% / 50% 50% 50% 50%' : '42% 60% 60% 42% / 50% 50% 50% 50%';
-      morph = drop.animate([
-        { scale: '1 1', borderRadius: '40px' },
-        { scale: '1.22 .82', borderRadius: tail, offset: .45 },
-        { scale: '1 1', borderRadius: '40px' }
-      ], { duration: 750, easing: 'cubic-bezier(.36,0,.18,1)' });
-    }
-    previous = index < 0 ? null : index;
-  }
-
+  toggle.innerHTML = '<span aria-hidden="true">' + icons.bible + '</span>';
+  menu.querySelector('#closeMenu').innerHTML = icons.close;
   links.forEach(btn => {
+    btn.title = btn.textContent.trim();
     const icon = btn.querySelector('.nav-icon');
     icon.innerHTML = icons[btn.dataset.navKey] || '';
     icon.setAttribute('aria-hidden', 'true');
@@ -86,8 +84,10 @@ export function initDock(icons, navigateTo) {
     if (event.clientX < box.left || event.clientX > box.right ||
         event.clientY < box.top || event.clientY > box.bottom) menu.close();
   });
-  menu.addEventListener('close', () => toggle.setAttribute('aria-expanded', 'false'));
-  mountOptics(dock);
+  menu.addEventListener('close', () => {
+    if (!menu.open) toggle.setAttribute('aria-expanded', 'false');
+  });
+  mountOptics(toggle, 'dock');
 
   return function updateBottomNav(key) {
     menu.close();
@@ -96,8 +96,5 @@ export function initDock(icons, navigateTo) {
       if (btn === current) btn.setAttribute('aria-current', 'page');
       else btn.removeAttribute('aria-current');
     });
-    const inMenu = !!current && menu.contains(current);
-    toggle.classList.toggle('active', inMenu);
-    indicate(inMenu ? toggle : current);
   };
 }

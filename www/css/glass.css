@@ -58,102 +58,126 @@
     scrollbar-color:var(--border) transparent;
   }
   #appContent:has(.home-grid) { padding-inline:max(var(--gutter),calc((100% - 1100px)/2)); }
+  /* Cabeçalho compacto */
   body:not(.reader-header-active) .app-header {
-    padding:max(12px,env(safe-area-inset-top)) max(var(--gutter),calc((100% - 860px)/2)) 10px !important;
+    position:relative; flex:none; min-height:0; padding:calc(3px + env(safe-area-inset-top,0px)) max(var(--gutter),calc((100% - 860px)/2)) 3px !important;
   }
-  #phoneFrame:has(.home-grid) .app-header { padding-inline:max(var(--gutter),calc((100% - 1100px)/2)) !important; }
+  #phoneFrame:has(.home-grid) .app-header {
+    padding-inline:max(var(--gutter),calc((100% - 1100px)/2)) !important;
+    background:linear-gradient(#07162a69,transparent); border:0;
+  }
+  [data-theme="light"] #phoneFrame:has(.home-grid) .app-header { background:linear-gradient(#fff9,transparent); }
   body:not(.reader-header-active) .app-header h1 {
-    font-size:clamp(19px,5.4vw,27px) !important;
-    color:var(--text-primary); font-weight:600; letter-spacing:-.03em;
+    font-size:clamp(16px,4.5vw,19px) !important; color:var(--text-primary); font-weight:600; letter-spacing:-.025em;
   }
-  .header-actions { gap:6px; }
-  body:not(.reader-header-active) .app-header .header-actions button, #closeMenu {
-    width:44px !important; height:44px !important;
-    background:var(--surface); color:var(--text-primary);
-    border-radius:50%; border:1px solid var(--border); box-shadow:inset 0 1px var(--sheen);
+  #phoneFrame:has(.home-grid) h1 { text-shadow:0 1px 6px var(--navy-deep); }
+  .header-actions { gap:2px; }
+  body:not(.reader-header-active) .app-header .header-actions button {
+    width:42px !important; height:42px !important; background:var(--surface); color:var(--text-primary);
+    border-radius:50%; border:3px solid transparent; background-clip:padding-box;
+    box-shadow:inset 0 1px var(--edge); -webkit-backdrop-filter:blur(5px); backdrop-filter:blur(5px);
   }
-  .header-actions button svg { width:20px; height:20px; }
+  .header-actions button svg { width:18px; height:18px; }
   button:focus-visible, #appContent a:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
-  .glass-dock {
-    position:fixed; z-index:55; bottom:calc(12px + env(safe-area-inset-bottom,0px));
-    left:0; right:0; margin:auto; width:min(500px,calc(100% - 24px));
-    border-radius:100px; box-shadow:0 10px 32px #03091436;
-  }
-  .glass-dock .optics { position:absolute; width:0; height:0; pointer-events:none; }
-  .glass-dock::before, .glass-dock::after {
-    content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
-  }
-  .glass-dock::before {
-    background:var(--glass); -webkit-backdrop-filter:blur(16px) saturate(160%);
-    backdrop-filter:blur(16px) saturate(160%);
-  }
-  .glass-dock.has-optics::before { backdrop-filter:url("#dock-optics") blur(5px) saturate(155%); }
-  .glass-dock::after {
-    border:1px solid var(--edge);
-    background:linear-gradient(168deg,var(--sheen),transparent 35%,transparent 76%,var(--sheen));
-    box-shadow:inset 0 1px 1px var(--edge),inset 0 -1px 2px var(--sheen);
-  }
-  .dock-links { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); position:relative; margin:0 6px; padding:6px 0; }
-  .dock-action {
-    position:relative; min-height:56px; display:flex; flex-direction:column; align-items:center;
-    justify-content:center; gap:4px; cursor:pointer; border:0; color:var(--text-secondary);
-    border-radius:32px; background:none; font:600 11px/1.15 var(--font-body);
-    transition:color .2s, background .2s;
-  }
-  .dock-action .nav-icon { display:grid; place-items:center; }
-  .dock-action :is(svg,img) { width:23px; height:23px; stroke-width:1.8; border-radius:0; }
-  .dock-action img { border-radius:50%; }
-  .dock-action:is([aria-current],.active,[aria-expanded="true"]) { color:var(--gold-light); }
-  .dock-drop {
-    position:absolute; top:6px; bottom:6px; left:0; width:20%;
-    border-radius:40px; pointer-events:none; background:var(--drop);
-    box-shadow:inset 0 1px 1px var(--edge),inset 0 -1px 2px var(--sheen);
-    transition:transform 750ms cubic-bezier(.36,0,.18,1);
-  }
-  #moreMenu {
-    position:fixed; inset:auto 0 calc(14px + env(safe-area-inset-bottom,0px)); margin:0 auto;
-    width:min(460px,calc(100% - 24px)); max-width:none; max-height:85dvh;
-    border-radius:30px; padding:18px; border:1px solid var(--edge);
-    color:var(--text-primary); background:var(--glass); box-shadow:var(--shade);
-    -webkit-backdrop-filter:blur(26px); backdrop-filter:blur(26px);
-  }
-  #moreMenu[open] { animation:openSheet .32s cubic-bezier(.22,.7,.22,1); }
-  @keyframes openSheet { from { opacity:0; transform:translateY(22px); } }
-  #moreMenu::backdrop { background:#020b1a66; }
-  .more-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
-  .more-head h2 { font:600 23px var(--font-display); }
-  #closeMenu { font-size:24px; }
-  .more-links { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
-  .more-links .dock-action { border:1px solid var(--border); background:var(--surface); min-height:82px; border-radius:18px; gap:9px; font-size:12px; }
-  .more-links .nav-icon { color:var(--gold); }
 
-  /* Início */
-  .home-grid { columns:auto; display:grid; gap:20px; }
+  :root {
+    --tint:#0c1e3899; --drop-light:#ffe1a3; --drop-body:#936328; --drop-rim:#c89345;
+    --scene-height:clamp(185px,32svh,345px);
+    --bottom:calc(14px + env(safe-area-inset-bottom,0px));
+    --side:calc(14px + env(safe-area-inset-right,0px));
+  }
+  :root[data-theme="light"] {
+    --tint:#fffdf5a8; --drop-light:#fff; --drop-body:#efbb61; --drop-rim:#fbca72;
+  }
+  .glass-dock { position:fixed; z-index:55; bottom:var(--bottom); right:var(--side); }
+  .optics { position:absolute; width:0; height:0; pointer-events:none; }
+  #bottomMenuToggle, #closeMenu {
+    position:relative; isolation:isolate; width:50px; height:50px; display:grid; place-items:center; flex:none;
+    border:0; border-radius:50%; color:var(--gold-light); background:var(--navy); cursor:pointer;
+    box-shadow:0 5px 18px #03152c42;
+  }
+  #bottomMenuToggle span { display:flex; }
+  #bottomMenuToggle span svg, #closeMenu svg { width:26px; height:26px; stroke-width:1.7; }
+  #bottomMenuToggle:has(+dialog[open]) { opacity:0; pointer-events:none; }
+  #moreMenu {
+    position:fixed; inset:auto var(--side) var(--bottom) auto; margin:0;
+    width:max-content; max-width:calc(100% - 28px); max-height:calc(100dvh - var(--bottom) - 12px - env(safe-area-inset-top,0px));
+    border:0; padding:0; color:var(--text-primary); background:transparent; overflow:visible;
+  }
+  #moreMenu[open] {
+    display:flex; flex-direction:column; align-items:flex-end; gap:10px;
+    transform-origin:bottom right; animation:openSheet .32s cubic-bezier(.22,.7,.22,1);
+  }
+  @keyframes openSheet { from { opacity:0; transform:scale(.85) translateY(16px); } }
+  #moreMenu::backdrop { background:#020b1a66; }
+  .more-links {
+    display:grid; overflow:auto; min-height:0; padding:7px;
+    border-radius:26px; border:1px solid var(--edge); background:var(--glass);
+    box-shadow:inset 0 1px var(--sheen),var(--shade); -webkit-backdrop-filter:blur(22px); backdrop-filter:blur(22px);
+  }
+  .dock-action {
+    display:flex; align-items:center; min-height:45px; padding:0 17px; gap:14px; border-radius:20px;
+    border:0; color:var(--text-primary); background:none; font:500 15px var(--font-body); cursor:pointer;
+  }
+  .dock-action .nav-icon { display:grid; place-items:center; color:var(--gold); }
+  .dock-action :is(svg,img) { width:21px; height:21px; stroke-width:1.8; }
+  .dock-action img { border-radius:50%; }
+  .dock-action[aria-current] { color:var(--gold-light); background:var(--drop); }
+  #closeMenu { border:1px solid var(--edge); background:var(--glass); }
+  @media (max-height:560px) and (min-width:400px) {
+    .more-links { grid-template-columns:1fr 1fr; }
+  }
+
+  /* A cena fica atrás do conteúdo rolável. */
+  .home-backdrop {
+    position:absolute; inset:0; pointer-events:none;
+    background:radial-gradient(ellipse 76% 55% at 5% 44%,#537fc559,transparent),
+               radial-gradient(ellipse 60% 48% at 92% 76%,#ffba6929,transparent);
+  }
+  [data-theme="light"] .home-backdrop {
+    background:radial-gradient(ellipse 80% 55% at 10% 44%,#ffcb7c73,transparent),
+               radial-gradient(ellipse 65% 49% at 98% 68%,#86addf59,transparent);
+  }
+  .home-backdrop img {
+    display:block; width:100%; height:var(--scene-height); object-fit:cover;
+    -webkit-mask-image:linear-gradient(black 83%,transparent); mask-image:linear-gradient(black 83%,transparent);
+  }
+  .home-grid .section-title { text-shadow:0 1px 5px var(--navy-deep); }
+  .home-grid { display:grid; gap:16px; padding-top:calc(var(--scene-height) * .81 - 54px); }
   .home-grid > * { min-width:0; }
-  .daily, .home-grid :is(.verse-card,.prayer-card,.plan-card,.streak-banner,.continue-reading-card), .settings-card,.verse-explain-panel {
+  .home-grid :is(.verse-card,.prayer-card,.plan-card,.streak-banner,.continue-reading-card), .settings-card,.verse-explain-panel {
     border:1px solid var(--border); background:var(--surface); border-radius:24px; box-shadow:inset 0 1px var(--sheen),var(--shade);
   }
   .verse-explain-panel { background:var(--navy); }
-  .daily { overflow:hidden; margin:0 0 14px; background:var(--navy); }
-  .daily .hero-card { margin:0; border:0; border-radius:0; }
-  .daily .hero-card::after {
-    display:block; background:linear-gradient(transparent 91%,var(--navy));
+  .daily { position:relative; isolation:isolate; margin:0 0 12px; padding:10px 0 0; border-radius:30px; box-shadow:var(--shade); }
+  #bottomMenuToggle { background:none; }
+  .daily::before, #bottomMenuToggle::before {
+    content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; border-radius:inherit;
+    background:linear-gradient(158deg,var(--sheen),transparent 35%,transparent 78%,var(--sheen)),var(--tint);
+    border:1px solid var(--edge); box-shadow:inset 0 1px 1px var(--edge),inset 0 -2px 4px var(--sheen);
+    -webkit-backdrop-filter:blur(15px) saturate(155%); backdrop-filter:var(--lens,blur(9px)) blur(6px) saturate(155%);
   }
-  .daily .hero-card img { width:100%; height:auto; aspect-ratio:2/1; object-fit:cover; }
-  .today-date {
-    position:absolute; top:10px; left:0; right:0; text-align:center;
-    width:fit-content; margin:auto; padding:6px 12px;
-    border:1px solid var(--edge); background:var(--surface); border-radius:30px;
-    -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
-    color:#fff; font-weight:500; font-size:12px; text-shadow:0 1px 5px #000;
+  .home-grid :is(.menu-item,.plan-card,.streak-banner,.continue-reading-card,.daily-links button) {
+    -webkit-backdrop-filter:blur(15px); backdrop-filter:blur(15px); box-shadow:inset 0 1px var(--edge),var(--shade);
   }
+  .daily-tabs { margin:0 10px 17px; background:#03142c5c; }
+  [data-theme="light"] .daily-tabs { background:#fff9; }
+  .daily-tabs,.bible-nav-header .bible-nav-tabs {
+    display:flex; position:relative; gap:0; padding:3px; border-radius:32px; border:1px solid var(--border);
+  }
+  .daily-tabs button,.bible-nav-tabs .bible-nav-tab {
+    position:relative; flex:1 1 0; min-width:0; padding:0; height:40px; border:0; cursor:pointer;
+    gap:4px; border-radius:22px; background:none; color:var(--text-primary); white-space:nowrap;
+    font:600 clamp(12px,3.45vw,14px) var(--font-body);
+  }
+  .daily-tabs [aria-selected="true"],.bible-nav-tabs .bible-nav-tab.active { color:var(--text-primary); background:none; font-weight:700; }
+  .today-date { display:block; text-align:center; font:500 13px var(--font-body); color:var(--text-secondary); }
   .today-date::first-letter { text-transform:uppercase; }
-  [data-theme="light"] .today-date { color:#162942; text-shadow:0 1px 4px white; }
   .home-grid :is(.verse-card,.prayer-card) { padding:20px 18px 16px; margin:0; }
-  .home-grid .daily .verse-card {
-    text-align:center; border:0; box-shadow:none; border-radius:0;
-    background:linear-gradient(var(--navy),var(--surface));
+  .home-grid .daily :is(.verse-card,.prayer-card) {
+    padding-block:12px; text-align:center; border:0; box-shadow:none; border-radius:inherit; background:none;
   }
+  .daily [hidden] { display:none !important; }
   .home-grid .verse-label {
     color:var(--gold); font-size:12px !important; text-transform:uppercase !important;
     letter-spacing:.12em !important; font-weight:600;
@@ -192,8 +216,9 @@
   .home-grid .prayer-card h4 { color:var(--gold); }
   #btnPlaySong { margin-top:16px; padding-inline:16px; }
   .home-devotion .section-title:first-child { margin-top:0; }
-  #psalmOfDaySlot { margin-bottom:20px; }
+  #psalmOfDaySlot { padding:8px 12px 12px; text-align:center; }
   @media (min-width:900px) {
+    .home-backdrop img { object-position:50% 42%; }
     .home-grid { grid-template-columns:1.18fr 1fr; gap:28px; align-items:start; }
     .home-today { grid-row:1 / 3; }
     .home-grid .menu-item { padding:18px; }
@@ -213,19 +238,7 @@
   .bible-nav-header .bible-nav-tabs,.bible-layout-toggle,.book-search-bar {
     background:var(--surface); box-shadow:inset 0 1px var(--sheen); border:1px solid var(--border); border-radius:18px;
   }
-  .bible-nav-header .bible-nav-tabs { position:relative; gap:0; padding:3px; }
-  @supports selector(:has(*)) {
-  .bible-nav-tabs::before {
-    content:""; position:absolute; inset:3px auto 3px 3px; width:calc(50% - 3px);
-    border-radius:15px; background:var(--drop); box-shadow:inset 0 1px var(--edge);
-    transition:transform .5s cubic-bezier(.36,0,.18,1); pointer-events:none;
-  }
-  .bible-nav-tabs:has([data-testament="new"].active)::before { transform:translateX(100%); }
-  .bible-nav-tabs .bible-nav-tab {
-    position:relative; flex:1 1 0; min-width:0; padding:6px 0; min-height:40px; border:0;
-    gap:4px; background:none; white-space:nowrap; font-size:clamp(12px,3.3vw,14px);
-  }
-  }
+  .bible-nav-header .bible-nav-tabs { border-radius:28px; }
   .bible-nav-tab .bible-nav-tab-badge { background:none; padding:2px 4px; opacity:1; }
   .bible-layout-toggle { padding:3px; }
   .bible-layout-btn { height:40px; width:40px; border-radius:14px; }
@@ -259,9 +272,6 @@
   #appContent > .section-title:first-child { margin-top:8px; }
   [data-theme="light"] .read-btn--primary { background:#75501b; color:white; }
   .book-grid.is-list-view .book-btn { min-height:46px; }
-  .glass-dock:has(dialog[open]) .dock-links { opacity:0; }
-  .glass-dock:has(dialog[open]) { box-shadow:none; }
-  .glass-dock:has(dialog[open])::before, .glass-dock:has(dialog[open])::after { display:none; }
   .verse-num { font-family:var(--font-body); }
   .read-controls { gap:6px; }
   .read-controls .read-btn { min-height:44px; padding-inline:3px; }
@@ -270,38 +280,37 @@
   .tts-status,.toast { bottom:var(--foot); }
 
 
+  @media (max-width:600px) {
+    .daily-links { margin-right:58px; gap:7px; }
+    .daily-links button { font-size:14px; gap:5px; }
+  }
+  @media (max-width:350px) { .daily-links svg { display:none; } }
   @media (max-width:389px) {
     .home-grid :is(.verse-card,.prayer-card) { padding-inline:12px; }
     .bible-nav-tab .bible-nav-tab-badge { display:none; }
-    .more-links { grid-template-columns:repeat(2,1fr); }
     .bible-nav-tabs .bible-nav-tab { font-size:12px; }
     .header-actions { gap:2px; }
     .home-grid .menu-item { padding:12px; }
+    #verseText { font-size:19px; }
+    .daily-tabs { margin-bottom:11px; }
+    .home-grid .daily .verse-card { padding-block:8px; }
+    .home-grid .verse-actions { padding-top:6px; }
     .home-grid .prayer-amen { padding-inline:4px; font-size:14px; }
-  }
-  @media (max-height:480px) {
-    :root { --foot:calc(66px + env(safe-area-inset-bottom,0px)); }
-    .glass-dock { bottom:calc(4px + env(safe-area-inset-bottom,0px)); }
-    .dock-action { min-height:44px; gap:2px; flex-direction:row; }
-    .dock-links { padding-block:4px; }
-    .dock-drop { inset-block:4px; }
-    .dock-links svg { width:18px; height:18px; }
-    .more-links .dock-action { min-height:56px; }
   }
   @media (hover:hover) {
     .dock-action:hover, .home-grid .verse-actions .icon-btn:hover, .daily-links button:hover { background-color:var(--drop); }
     .book-btn:hover,.chapter-btn:hover,.verse-grid-btn:hover { border-color:var(--gold); }
   }
   @media (prefers-reduced-motion:reduce) {
-    .dock-drop, .dock-action, .bible-nav-tabs::before, .book-btn,.home-grid button { transition:none; }
+    .dock-action, .book-btn,.home-grid button { transition:none; }
     #moreMenu[open],.verse-line.reading,.home-grid .playing { animation:none; }
   }
   @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
-    :root, :root[data-theme="light"] { --glass:var(--navy); }
+    :root, :root[data-theme="light"] { --glass:var(--navy); --tint:var(--navy); }
   }
   @media (prefers-reduced-transparency:reduce), (prefers-contrast:more) {
-    :root,:root[data-theme="light"] { --glass:var(--navy); --surface:var(--navy); }
-    .glass-dock::before, .glass-dock.has-optics::before, #moreMenu, .read-header, .home-grid .today-date {
+    :root,:root[data-theme="light"] { --glass:var(--navy); --tint:var(--navy); --surface:var(--navy); }
+    .daily::before,#bottomMenuToggle::before,.more-links,.read-header,.home-grid button {
       -webkit-backdrop-filter:none; backdrop-filter:none;
     }
   }
