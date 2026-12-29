@@ -13,7 +13,7 @@ import { iniciarVerificacaoDeVersao } from './utils/updateCheck.js';
 import { initOnboarding } from './features/onboarding/onboarding.js';
 import { aguardarAuthInicial } from './supabaseAuth.js';
 
-import { homePage } from './features/home/home.js';
+import { homePage } from './features/home/home.js?v=cruz-352';
 import { bookListPage } from './features/bible/bookList.js';
 import { chapterGridPage } from './features/bible/chapterGrid.js';
 import { verseGridPage } from './features/bible/verseGrid.js';

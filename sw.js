@@ -1,7 +1,7 @@
 const CACHE_PREFIX = 'biblia-estudo-';
-const CACHE_NAME = 'biblia-estudo-v3.5.1-cruz';
+const CACHE_NAME = 'biblia-estudo-v3.5.2-cruz';
 const APP_SHELL = [
-  './css/glass.css',
+  './css/glass.css?v=cruz-352',
   './assets/icons/assistant-angel.jpg',
   './js/components/reveal.js',
   './js/components/glassDock.js',
@@ -37,7 +37,7 @@ const APP_SHELL = [
   './js/features/bible/selectionToolbar.js',
   './js/features/bible/studyCorner.js',
   './js/features/bible/verseExplanation.js',
-  './js/features/home/home.js',
+  './js/features/home/home.js?v=cruz-352',
   './js/features/ministry/ministryDetail.js',
   './js/features/ministry/ministryList.js',
   './js/features/notFound.js',
@@ -46,7 +46,7 @@ const APP_SHELL = [
   './js/features/profile/profile.js',
   './js/features/quiz/quiz.js',
   './js/features/settings/settings.js',
-  './js/main.js',
+  './js/main.js?v=cruz-352',
   './js/router.js',
   './js/state/bibleVersion.js',
   './js/state/header.js',
