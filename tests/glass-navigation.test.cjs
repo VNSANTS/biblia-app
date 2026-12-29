@@ -20,10 +20,19 @@ test('barra e menu preservam os destinos e usam as rotas registradas', () => {
 
 test('recursos do vidro são locais e acompanham o cache do aplicativo', () => {
   const cache = read('sw.js');
-  for (const file of ['css/glass.css', 'js/components/glassDock.js']) {
+  for (const file of ['js/components/glassDock.js']) {
     assert.ok(read(file).length);
     assert.ok(cache.includes(`'./${file}'`));
   }
-  assert.ok(read('index.html').includes('href="css/glass.css"'));
+  const html = read('index.html');
+  const revision = html.match(/href="css\/glass\.css(\?v=[\w-]+)"/)?.[1];
+  assert.ok(revision);
+  assert.ok(html.includes('src="js/main.js' + revision + '"'));
+  assert.ok(read('js/main.js').includes("from './features/home/home.js" + revision + "'"));
+  for (const asset of ['css/glass.css', 'js/main.js', 'js/features/home/home.js']) {
+    assert.ok(read(asset).length);
+    assert.ok(cache.includes(`'./${asset}${revision}'`));
+  }
+  assert.doesNotMatch(read('js/features/home/home.js'), /galileia\.webp/);
   assert.ok(read('js/main.js').includes("from './components/glassDock.js'"));
 });
