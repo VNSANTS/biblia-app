@@ -247,6 +247,10 @@ function template() {
     </div>
 
     <div class="home-study">
+    <button class="study-assistant" data-route="/assistente">
+      ${icons.angel}<span><strong>Assistente Bíblico</strong><small>Estude uma passagem</small></span>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+    </button>
     <div class="streak-banner">
       <div class="streak-flame">${icons.bibleNav}</div>
       <div class="streak-info">
@@ -555,7 +559,9 @@ export const homePage = {
   render(container) {
     const heroImage = heroImageForTheme(getTheme());
     const scene = el('div', { className: 'home-backdrop', 'aria-hidden': 'true' });
-    scene.innerHTML = `<img src="${heroImage}" alt="" aria-hidden="true" decoding="async" data-home-hero-image>`;
+    scene.innerHTML = `<picture><source type="image/webp" srcset="assets/galileia.webp"><img src="${heroImage}" alt="" aria-hidden="true" decoding="sync" fetchpriority="high" data-home-hero-image></picture>`;
+    const photo = scene.querySelector('img');
+    photo.addEventListener('error', () => scene.querySelector('source')?.remove(), { once:true });
     container.parentElement.prepend(scene);
     container.innerHTML = '<div class="home-grid">' + template() + '</div>';
     const disposeDaily = mountDaily(container);

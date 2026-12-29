@@ -3,15 +3,15 @@
   :root {
     color-scheme: dark;
     --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-    --navy-deep:#091322;
-    --navy:#101e32;
-    --navy-light:#1a2b43;
+    --navy-deep:#091329;
+    --navy:#111f3c;
+    --navy-light:#1e3053;
     --navy-lighter:#2a405d;
     --text-primary:#faf7f0;
     --text-secondary:#ced8e8;
     --text-tertiary:#adbbd0;
-    --gold:#f4cf88;
-    --gold-light:#ffe2aa;
+    --gold:#ffd2a6;
+    --gold-light:#ffdbbc;
     --border:#a3bfe328;
     --glass:rgb(18 34 55 / .79);
     --surface:rgb(25 43 67 / .64);
@@ -26,15 +26,15 @@
   :root[data-theme="light"] {
     color-scheme: light;
     --success:#226544;
-    --navy-deep:#f5f3ed;
-    --navy:#fffefa;
-    --navy-light:#eae7de;
+    --navy-deep:#f2f5fc;
+    --navy:#ffffff;
+    --navy-light:#e1e8f6;
     --navy-lighter:#d9e1e9;
     --text-primary:#162942;
     --text-secondary:#364965;
     --text-tertiary:#536077;
-    --gold:#805116;
-    --gold-light:#674009;
+    --gold:#814322;
+    --gold-light:#743918;
     --border:#28395924;
     --glass:rgb(255 253 247 / .83);
     --surface:rgb(255 255 255 / .69);
@@ -75,19 +75,19 @@
   body:not(.reader-header-active) .app-header .header-actions button {
     width:42px !important; height:42px !important; background:var(--surface); color:var(--text-primary);
     border-radius:50%; border:3px solid transparent; background-clip:padding-box;
-    box-shadow:inset 0 1px var(--edge); -webkit-backdrop-filter:blur(5px); backdrop-filter:blur(5px);
+    box-shadow:inset 0 1px var(--edge); -webkit-backdrop-filter:blur(5.15px); backdrop-filter:blur(5.15px);
   }
   .header-actions button svg { width:18px; height:18px; }
   button:focus-visible, #appContent a:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
 
   :root {
-    --tint:#0c1e3899; --drop-light:#ffe1a3; --drop-body:#936328; --drop-rim:#c89345;
-    --scene-height:clamp(185px,32svh,345px);
+    --tint:#112340a8; --drop-light:#ffe1bf; --drop-body:#a26942; --drop-rim:#e59f70;
+    --scene-height:clamp(315px,55svh,530px);
     --bottom:calc(14px + env(safe-area-inset-bottom,0px));
     --side:calc(14px + env(safe-area-inset-right,0px));
   }
   :root[data-theme="light"] {
-    --tint:#fffdf5a8; --drop-light:#fff; --drop-body:#efbb61; --drop-rim:#fbca72;
+    --tint:#fffefaab; --drop-light:#fff; --drop-body:#efbb61; --drop-rim:#fbca72;
   }
   .glass-dock { position:fixed; z-index:55; bottom:var(--bottom); right:var(--side); }
   .optics { position:absolute; width:0; height:0; pointer-events:none; }
@@ -106,14 +106,14 @@
   }
   #moreMenu[open] {
     display:flex; flex-direction:column; align-items:flex-end; gap:10px;
-    transform-origin:bottom right; animation:openSheet .32s cubic-bezier(.22,.7,.22,1);
+    transform-origin:bottom right; animation:openSheet .45s cubic-bezier(.22,.85,.28,1.14);
   }
-  @keyframes openSheet { from { opacity:0; transform:scale(.85) translateY(16px); } }
+  @keyframes openSheet { from { opacity:0; transform:scale(.58) translateY(15px); } }
   #moreMenu::backdrop { background:#020b1a66; }
   .more-links {
     display:grid; overflow:auto; min-height:0; padding:7px;
     border-radius:26px; border:1px solid var(--edge); background:var(--glass);
-    box-shadow:inset 0 1px var(--sheen),var(--shade); -webkit-backdrop-filter:blur(22px); backdrop-filter:blur(22px);
+    box-shadow:inset 0 1px var(--sheen),var(--shade); -webkit-backdrop-filter:blur(22.66px); backdrop-filter:blur(22.66px);
   }
   .dock-action {
     display:flex; align-items:center; min-height:45px; padding:0 17px; gap:14px; border-radius:20px;
@@ -140,10 +140,10 @@
   }
   .home-backdrop img {
     display:block; width:100%; height:var(--scene-height); object-fit:cover;
-    -webkit-mask-image:linear-gradient(black 83%,transparent); mask-image:linear-gradient(black 83%,transparent);
+    -webkit-mask-image:linear-gradient(black 62%,transparent); mask-image:linear-gradient(black 62%,transparent);
   }
   .home-grid .section-title { text-shadow:0 1px 5px var(--navy-deep); }
-  .home-grid { display:grid; gap:16px; padding-top:calc(var(--scene-height) * .81 - 54px); }
+  .home-grid { display:grid; gap:16px; padding-top:calc(var(--scene-height) * .54 - 54px); }
   .home-grid > * { min-width:0; }
   .home-grid :is(.verse-card,.prayer-card,.plan-card,.streak-banner,.continue-reading-card), .settings-card,.verse-explain-panel {
     border:1px solid var(--border); background:var(--surface); border-radius:24px; box-shadow:inset 0 1px var(--sheen),var(--shade);
@@ -155,10 +155,10 @@
     content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; border-radius:inherit;
     background:linear-gradient(158deg,var(--sheen),transparent 35%,transparent 78%,var(--sheen)),var(--tint);
     border:1px solid var(--edge); box-shadow:inset 0 1px 1px var(--edge),inset 0 -2px 4px var(--sheen);
-    -webkit-backdrop-filter:blur(15px) saturate(155%); backdrop-filter:var(--lens,blur(9px)) blur(6px) saturate(155%);
+    -webkit-backdrop-filter:blur(15.45px) saturate(155%); backdrop-filter:var(--lens,blur(9.27px)) blur(6.18px) saturate(155%);
   }
   .home-grid :is(.menu-item,.plan-card,.streak-banner,.continue-reading-card,.daily-links button) {
-    -webkit-backdrop-filter:blur(15px); backdrop-filter:blur(15px); box-shadow:inset 0 1px var(--edge),var(--shade);
+    -webkit-backdrop-filter:blur(15.45px); backdrop-filter:blur(15.45px); box-shadow:inset 0 1px var(--edge),var(--shade);
   }
   .daily-tabs { margin:0 10px 17px; background:#03142c5c; }
   [data-theme="light"] .daily-tabs { background:#fff9; }
@@ -195,14 +195,14 @@
   }
   .home-grid .verse-actions .icon-btn:is(.playing,[aria-pressed="true"],:first-child) { color:var(--gold); background:var(--gold-soft); }
   .home-grid .icon-btn[aria-pressed="true"] svg { fill:currentColor; }
-  .daily-links { display:grid; grid-template-columns:1.3fr 1fr; gap:10px; margin:0 0 20px; }
+  .daily-links { display:grid; grid-template-columns:1.3fr 1fr; gap:10px; margin:0; }
   .daily-links button,.home-grid .prayer-amen {
     display:flex; align-items:center; justify-content:center; gap:8px;
     border:1px solid var(--border); color:var(--text-primary); background:var(--surface);
-    border-radius:16px; font-weight:600; font-size:15px; min-height:50px; cursor:pointer; flex:1;
+    border-radius:26px; font-weight:600; font-size:15px; min-height:50px; cursor:pointer; flex:1;
   }
   .daily-links svg { width:20px; height:20px; }
-  .daily-links button:first-child, #btnPrayAmenHome:not(.prayed) { color:#252339; background:linear-gradient(115deg,#fae3b2,#eac180); }
+  .daily-links button:first-child, #btnPrayAmenHome:not(.prayed) { color:#252339; background:linear-gradient(115deg,#ffe1c4,#ffc495); }
   .home-grid .prayer-amen.prayed { color:var(--success); }
   .home-grid .section-title { font:600 22px/1.2 var(--font-display); margin:16px 0 10px; }
   .home-grid .see-all { font:600 13px var(--font-body); min-height:44px; }
@@ -218,7 +218,7 @@
   .home-devotion .section-title:first-child { margin-top:0; }
   #psalmOfDaySlot { padding:8px 12px 12px; text-align:center; }
   @media (min-width:900px) {
-    .home-backdrop img { object-position:50% 42%; }
+    .home-backdrop img { object-position:50% 48%; }
     .home-grid { grid-template-columns:1.18fr 1fr; gap:28px; align-items:start; }
     .home-today { grid-row:1 / 3; }
     .home-grid .menu-item { padding:18px; }
@@ -253,7 +253,7 @@
   .book-btn .book-btn-name { -webkit-line-clamp:unset; overflow-wrap:anywhere; }
   .book-grid .book-btn .book-btn-count { font-size:12px; color:var(--text-tertiary); background:none; padding:0; }
   .read-header {
-    background:var(--glass); -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px);
+    background:var(--glass); -webkit-backdrop-filter:blur(18.54px); backdrop-filter:blur(18.54px);
     box-shadow:inset 0 1px var(--edge),var(--shade); border-radius:24px; margin-bottom:12px;
   }
   .reader-toolbar-landscape .read-header { display:none; }
@@ -280,12 +280,60 @@
   .tts-status,.toast { bottom:var(--foot); }
 
 
+  /* Amanhecer */
+  #phoneFrame:has(.home-grid) .app-header h1 {
+    font:600 17px/1.22 var(--font-body) !important; letter-spacing:-.035em; color:white;
+    text-shadow:0 1px 7px #00173f9c;
+  }
+  [data-theme="light"] #phoneFrame:has(.home-grid) .app-header { background:linear-gradient(#06234d59,transparent); }
+  [data-theme="light"] .home-backdrop img { filter:brightness(1.13) saturate(.84); }
+  #phoneFrame:has(.home-grid) .header-actions button { background-color:#10224770; color:white; box-shadow:inset 0 0 0 1px #ffffff3d; }
+  .home-backdrop picture { display:block; }
+  .daily::before { background:linear-gradient(150deg,#ffffff1c,transparent 34%,var(--glass)),var(--tint); }
+  .home-grid .daily .verse-label { margin-bottom:10px; }
+  .home-grid #verseText { font-size:clamp(19px,5.3vw,25px); line-height:1.36; }
+  .home-grid .menu-grid { gap:10px; }
+  .home-grid .menu-item, .home-grid .plan-card, .home-grid .streak-banner { border:1px solid var(--border); border-radius:22px; }
+  .home-grid .menu-icon { color:var(--gold); }
+  .home-grid .section-title, .assistant-page .menu-title { font-family:var(--font-body); letter-spacing:-.035em; }
+  .study-assistant {
+    width:100%; display:flex; align-items:center; gap:12px; padding:11px 16px 11px 12px;
+    border:1px solid var(--edge); border-radius:23px; text-align:left; cursor:pointer;
+    background:linear-gradient(115deg,#7c90fc26,transparent),var(--surface);
+    color:var(--text-primary); font:15px var(--font-body); box-shadow:inset 0 1px var(--sheen),var(--shade);
+    backdrop-filter:blur(15.45px); -webkit-backdrop-filter:blur(15.45px); margin-bottom:14px;
+  }
+  .study-assistant img { width:42px; height:42px; border-radius:14px; }
+  .study-assistant small { display:block; margin-top:4px; font-size:13px; color:var(--text-secondary); }
+  .study-assistant svg { margin-left:auto; flex:none; color:var(--text-tertiary); }
+  .dock-action img { border-radius:7px; }
+  #bottomMenuToggle { color:var(--text-primary); transition:scale .18s; }
+  #bottomMenuToggle:active { scale:.89; }
+  #bottomMenuToggle::before { background:linear-gradient(140deg,#93b4ff40,transparent),var(--glass); }
+  @media (prefers-reduced-motion:no-preference) {
+    #moreMenu[open] #closeMenu { animation:menuTurn .44s cubic-bezier(.18,.82,.23,1.2); }
+    #moreMenu[open] .more-links { animation:menuRise .38s ease-out; }
+  }
+  @keyframes menuTurn { from { transform:rotate(-115deg) scale(.72); } }
+  @keyframes menuRise { from { opacity:.1; translate:0 25px; } }
+  .book-grid .book-btn { background:linear-gradient(148deg,#9fbaff16,transparent),var(--surface); border-radius:21px; }
+  .book-grid .book-btn .book-btn-abbrev { color:var(--gold); font-size:19px; }
+  .book-search-bar, .version-pill { border-radius:25px; }
+  #appContent .assistant-page .assistant-suggestions { gap:10px; }
+  #appContent .assistant-page .menu-item, #appContent .assistant-page .assistant-intro {
+    background:linear-gradient(145deg,#789aff14,transparent),var(--surface); border-radius:24px;
+    border:1px solid var(--border); box-shadow:inset 0 1px var(--sheen);
+  }
+  #appContent .assistant-page .assistant-message-avatar { border-radius:14px; overflow:hidden; }
+  #appContent .assistant-page .assistant-message-avatar img { border-radius:0; }
   @media (max-width:600px) {
-    .daily-links { margin-right:58px; gap:7px; }
+    .daily-links { gap:8px; }
+    .study-assistant { padding-right:56px; }
     .daily-links button { font-size:14px; gap:5px; }
   }
   @media (max-width:350px) { .daily-links svg { display:none; } }
   @media (max-width:389px) {
+    .daily-links { margin-right:54px; }
     .home-grid :is(.verse-card,.prayer-card) { padding-inline:12px; }
     .bible-nav-tab .bible-nav-tab-badge { display:none; }
     .bible-nav-tabs .bible-nav-tab { font-size:12px; }
@@ -302,10 +350,11 @@
     .book-btn:hover,.chapter-btn:hover,.verse-grid-btn:hover { border-color:var(--gold); }
   }
   @media (prefers-reduced-motion:reduce) {
+    #bottomMenuToggle { scale:1; transition:none; }
     .dock-action, .book-btn,.home-grid button { transition:none; }
     #moreMenu[open],.verse-line.reading,.home-grid .playing { animation:none; }
   }
-  @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  @supports not ((backdrop-filter:blur(1.03px)) or (-webkit-backdrop-filter:blur(1.03px))) {
     :root, :root[data-theme="light"] { --glass:var(--navy); --tint:var(--navy); }
   }
   @media (prefers-reduced-transparency:reduce), (prefers-contrast:more) {

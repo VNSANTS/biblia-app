@@ -1,3 +1,4 @@
+import { revealOnScroll } from './components/reveal.js';
 // Roteador central da aplicação, baseado em hash (#/rota).
 // GitHub Pages serve arquivos estáticos sem reescrita de URL no servidor,
 // então rotas via hash funcionam em produção sem configuração extra.
@@ -142,7 +143,11 @@ async function handleRouteChange() {
         }
         return;
       }
-      if (typeof cleanup === 'function') currentCleanup = cleanup;
+      const stopReveal = revealOnScroll(container);
+      currentCleanup = () => {
+        stopReveal?.();
+        if (typeof cleanup === 'function') cleanup();
+      };
 
       finishNavigation(routeNavigation, true);
     } catch (err) {
