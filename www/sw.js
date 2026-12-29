@@ -1,8 +1,7 @@
 const CACHE_PREFIX = 'biblia-estudo-';
-const CACHE_NAME = 'biblia-estudo-v3.5-amanhecer';
+const CACHE_NAME = 'biblia-estudo-v3.5.1-cruz';
 const APP_SHELL = [
   './css/glass.css',
-  './assets/galileia.webp',
   './assets/icons/assistant-angel.jpg',
   './js/components/reveal.js',
   './js/components/glassDock.js',

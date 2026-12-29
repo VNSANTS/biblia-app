@@ -559,9 +559,7 @@ export const homePage = {
   render(container) {
     const heroImage = heroImageForTheme(getTheme());
     const scene = el('div', { className: 'home-backdrop', 'aria-hidden': 'true' });
-    scene.innerHTML = `<picture><source type="image/webp" srcset="assets/galileia.webp"><img src="${heroImage}" alt="" aria-hidden="true" decoding="sync" fetchpriority="high" data-home-hero-image></picture>`;
-    const photo = scene.querySelector('img');
-    photo.addEventListener('error', () => scene.querySelector('source')?.remove(), { once:true });
+    scene.innerHTML = `<img src="${heroImage}" alt="" aria-hidden="true" decoding="sync" fetchpriority="high" data-home-hero-image>`;
     container.parentElement.prepend(scene);
     container.innerHTML = '<div class="home-grid">' + template() + '</div>';
     const disposeDaily = mountDaily(container);
