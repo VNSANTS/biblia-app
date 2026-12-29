@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="description" content="Bíblia de Estudo LS — leitura completa da Bíblia (ACF), Bíblia em áudio, orações guiadas e quiz bíblico.">
 <meta name="theme-color" content="#0f1729">
 <link rel="icon" type="image/png" href="assets/icons/favicon.png">
@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="css/components.css">
 <link rel="stylesheet" href="css/quiz-admin.css">
 <link rel="stylesheet" href="css/animations.css">
+<link rel="stylesheet" href="css/glass.css">
 </head>
 <body>
 <div class="phone-frame" id="phoneFrame">
@@ -31,71 +32,61 @@
 
   <div class="toast" id="toast" role="status"></div>
 
-  <nav class="bottom-nav compact-menu" aria-label="Navegação principal">
-    <button class="menu-toggle" id="bottomMenuToggle" type="button" aria-label="Abrir menu" aria-expanded="false">
-      <span class="menu-toggle-icon">
-      <svg class="menu-bible-icon" viewBox="0 0 100 100" aria-hidden="true">
-  <defs>
-    <linearGradient id="menuBibleCover" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#344b78"/>
-      <stop offset=".55" stop-color="#172747"/>
-      <stop offset="1" stop-color="#0c1932"/>
-    </linearGradient>
-    <linearGradient id="menuBibleGold" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffe5a2"/>
-      <stop offset=".5" stop-color="#d5a84f"/>
-      <stop offset="1" stop-color="#9b6a27"/>
-    </linearGradient>
-  </defs>
-  <g transform="translate(0 -3)">
-    <path d="M24 19 Q19 20 19 28 L19 72 Q20 79 27 81 L72 81 Q79 80 81 73 L81 28 Q80 20 73 19 Z"
-      fill="url(#menuBibleCover)" stroke="url(#menuBibleGold)" stroke-width="3"/>
-    <path d="M26 24 Q22 25 22 31 L22 70 Q23 75 29 77 L73 77"
-      fill="none" stroke="#f0ce82" stroke-width="1.6" opacity=".85"/>
-    <path d="M29 19 L29 78" stroke="#e4bd70" stroke-width="2" opacity=".8"/>
-    <path d="M51 34 V62 M39 47 H63"
-      stroke="#f7d47f" stroke-width="5" stroke-linecap="round"/>
-    <path d="M19 71 Q48 77 81 71 L81 78 Q51 85 23 78 Z"
-      fill="#d8ad5c" opacity=".95"/>
-    <path d="M32 82 L32 94 L42 88 L51 94 L51 82"
-      fill="url(#menuBibleGold)" stroke="#b8863b" stroke-width="1"/>
-  </g>
-</svg>
-    </span>
-    </button>
-
-    <div class="bottom-menu-items">
-      <button class="nav-item" data-nav-key="home" data-route="/">
+  <nav class="glass-dock" aria-label="Navegação principal">
+    <svg width="0" height="0" class="optics" aria-hidden="true" focusable="false">
+      <defs>
+        <filter id="dock-optics" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+          <feImage id="dock-map" width="100%" height="100%" preserveAspectRatio="none" result="map"/>
+          <feDisplacementMap in="SourceGraphic" in2="map" scale="22" xChannelSelector="R" yChannelSelector="G"/>
+        </filter>
+      </defs>
+    </svg>
+    <div class="dock-links">
+      <span class="dock-drop" aria-hidden="true"></span>
+      <button type="button" class="dock-action" data-nav-key="home" data-route="/">
         <span class="nav-icon"></span><span>Início</span>
       </button>
-      <button class="nav-item" data-nav-key="bible" data-route="/biblia">
+      <button type="button" class="dock-action" data-nav-key="bible" data-route="/biblia">
         <span class="nav-icon"></span><span>Bíblia</span>
       </button>
-      <button class="nav-item" data-nav-key="title-index" data-route="/indice-titulos">
-        <span class="nav-icon"></span><span>Títulos</span>
-      </button>
-      <button class="nav-item" data-nav-key="prayer" data-route="/oracao">
+      <button type="button" class="dock-action" data-nav-key="prayer" data-route="/oracao">
         <span class="nav-icon"></span><span>Oração</span>
       </button>
-      <button class="nav-item" data-nav-key="diary" data-route="/diario">
-        <span class="nav-icon">📓</span><span>Diário</span>
-      </button>
-      <button class="nav-item" data-nav-key="quiz" data-route="/quiz">
-        <span class="nav-icon"></span><span>Quiz</span>
-      </button>
-      <button class="nav-item" data-nav-key="profile" data-route="/perfil">
+      <button type="button" class="dock-action" data-nav-key="profile" data-route="/perfil">
         <span class="nav-icon"></span><span>Perfil</span>
       </button>
-      <button class="nav-item" data-nav-key="assistant" data-route="/assistente">
-        <span class="nav-icon"><img src="assets/icons/assistant-angel.jpg" alt="" class="assistant-angel-image"></span><span>Assistente</span>
-      </button>
-      <button class="nav-item" data-nav-key="settings" data-route="/configuracoes">
-        <span class="nav-icon"></span><span>Ajustes</span>
+      <button class="dock-action" id="bottomMenuToggle" type="button" aria-haspopup="dialog" aria-controls="moreMenu" aria-expanded="false">
+        <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="4" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="20" cy="12" r="2"/></svg></span>
+        <span>Mais</span>
       </button>
     </div>
+    <dialog id="moreMenu" aria-labelledby="moreTitle">
+      <div class="more-head">
+        <h2 id="moreTitle">Mais opções</h2>
+        <button class="icon-btn" type="button" aria-label="Fechar menu" id="closeMenu" autofocus>×</button>
+      </div>
+      <div class="more-links">
+      <button type="button" class="dock-action" data-nav-key="title-index" data-route="/indice-titulos">
+        <span class="nav-icon"></span><span>Títulos</span>
+      </button>
+      <button type="button" class="dock-action" data-nav-key="diary" data-route="/diario">
+        <span class="nav-icon"></span><span>Diário</span>
+      </button>
+      <button type="button" class="dock-action" data-nav-key="quiz" data-route="/quiz">
+        <span class="nav-icon"></span><span>Quiz</span>
+      </button>
+      <button type="button" class="dock-action" data-nav-key="assistant" data-route="/assistente">
+        <span class="nav-icon"><img src="assets/icons/assistant-angel.jpg" alt="" class="assistant-angel-image"></span><span>Assistente</span>
+      </button>
+      <button type="button" class="dock-action" data-nav-key="favorites" data-route="/favoritos">
+        <span class="nav-icon"></span><span>Marcadores</span>
+      </button>
+      <button type="button" class="dock-action" data-nav-key="settings" data-route="/configuracoes">
+        <span class="nav-icon"></span><span>Ajustes</span>
+      </button>
+      </div>
+    </dialog>
   </nav>
-
-  <div class="home-indicator"></div>
 </div>
 
 <script>

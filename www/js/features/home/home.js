@@ -195,13 +195,33 @@ function template() {
   const plan1 = planCardData('trinta-dias-com-jesus');
   const plan2 = planCardData('salmos-de-conforto');
   return `
-    <div class="hero-card">
-      <img src="${heroImage}" alt="" aria-hidden="true" decoding="async" data-home-hero-image>
-      <div class="hero-overlay"></div>
+    <div class="home-today">
+    <section class="daily" aria-label="Meditação de hoje">
+      <div class="hero-card">
+        <img src="${heroImage}" alt="" aria-hidden="true" decoding="async" data-home-hero-image>
+        <time class="today-date">${new Intl.DateTimeFormat('pt-BR', { weekday:'long', day:'numeric', month:'long' }).format(new Date())}</time>
+      </div>
+    <div class="verse-card">
+      <div class="verse-label">${icons.bibleNav} Versículo do Dia</div>
+      <div class="verse-text" id="verseText">${verse.text}</div>
+      <div class="verse-ref" id="verseRef">${verse.ref}</div>
+
+      <div class="verse-actions">
+        <button class="icon-btn" id="btnVerseTTS" title="Ouvir versículo" aria-label="Ouvir versículo do dia">${icons.listen}</button>
+        <button class="icon-btn" id="btnCopyVerse" title="Copiar" aria-label="Copiar versículo">${icons.copy}</button>
+        <button class="icon-btn" id="btnBookmarkVerse" title="Favoritar" aria-label="Favoritar versículo">${icons.bookmark}</button>
+        <button class="icon-btn" id="btnShareVerse" title="Compartilhar" aria-label="Compartilhar versículo">${icons.share}</button>
+        <button class="icon-btn" id="btnShareVerseImage" title="Compartilhar como imagem" aria-label="Compartilhar versículo como imagem"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg></button>
+        <button class="icon-btn" id="btnNewVerse" title="Novo versículo" aria-label="Carregar novo versículo">${icons.refresh}</button>
+      </div>
     </div>
+    </section>
 
     <div id="continueReadingSlot"></div>
-
+    <div class="daily-links">
+      <button type="button" data-route="/biblia">${icons.bookOutline} Ler a Bíblia</button>
+      <button type="button" data-route="/planos">${icons.planBook} Planos</button>
+    </div>
 
     <div class="verse-card">
       <div class="verse-label">${icons.prayer} Oração do Dia</div>
@@ -220,32 +240,9 @@ function template() {
         <button type="button" class="prayer-amen" id="btnAllPrayers">Ver todas</button>
       </div>
     </div>
-
-    
-<div class="verse-card">
-      <div class="verse-label">${icons.bibleNav} Versículo do Dia</div>
-      <div class="verse-text" id="verseText">${verse.text}</div>
-      <div class="verse-ref" id="verseRef">${verse.ref}</div>
-      
-      <div class="verse-actions">
-        <button class="icon-btn" id="btnVerseTTS" title="Ouvir versículo" aria-label="Ouvir versículo do dia">${icons.listen}</button>
-        <button class="icon-btn" id="btnCopyVerse" title="Copiar" aria-label="Copiar versículo">${icons.copy}</button>
-        <button class="icon-btn" id="btnBookmarkVerse" title="Favoritar" aria-label="Favoritar versículo">${icons.bookmark}</button>
-        <button class="icon-btn" id="btnShareVerse" title="Compartilhar" aria-label="Compartilhar versículo">${icons.share}</button>
-        <button class="icon-btn" id="btnShareVerseImage" title="Compartilhar como imagem" aria-label="Compartilhar versículo como imagem"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg></button>
-        <button class="icon-btn" id="btnNewVerse" title="Novo versículo" aria-label="Carregar novo versículo">${icons.refresh}</button>
-      </div>
     </div>
 
-    <div id="psalmOfDaySlot"></div>
-
-    <div class="section-title">Louvor do Dia</div>
-    <div class="prayer-card">
-      <h4>🎵 ${song.title}</h4>
-      <p class="verse-text" style="margin-bottom:0; color:var(--text-primary); font-size:19px; line-height:1.65;">${song.artist}</p>
-      <button type="button" class="prayer-amen" id="btnPlaySong">▶ Ouvir no YouTube</button>
-    </div>
-
+    <div class="home-study">
     <div class="streak-banner">
       <div class="streak-flame">${icons.bibleNav}</div>
       <div class="streak-info">
@@ -255,8 +252,8 @@ function template() {
     </div>
 
     <div class="section-title">
-      Acesso Rápido
-      <button class="see-all" id="btnSeeAll">Ver tudo</button>
+      Acesso rápido
+      <button class="see-all" id="btnSeeAll">Mais opções</button>
     </div>
     <div class="menu-grid">
       <button class="menu-item" data-route="/biblia">
@@ -292,7 +289,7 @@ function template() {
     </div>
 
     <div class="section-title">
-      Planos de Leitura
+      Planos de leitura
       <button class="see-all" id="btnSeeAllPlans">Ver todos</button>
     </div>
     <button class="plan-card" id="plan1">
@@ -305,7 +302,17 @@ function template() {
       <div class="plan-info"><h4>${plan2.plan.titulo}</h4><p>Dia ${plan2.feitos} de ${plan2.total}</p></div>
       <div class="plan-progress">${plan2.percent}%</div>
     </button>
+    </div>
+    <div class="home-devotion">
+    <div id="psalmOfDaySlot"></div>
 
+    <div class="section-title">Louvor do Dia</div>
+    <div class="prayer-card">
+      <h4>${icons.audio} ${song.title}</h4>
+      <p class="verse-text" style="margin-bottom:0; color:var(--text-primary); font-size:19px; line-height:1.65;">${song.artist}</p>
+      <button type="button" class="prayer-amen" id="btnPlaySong">${icons.play} Ouvir no YouTube</button>
+    </div>
+    </div>
   `;
 }
 
@@ -314,7 +321,7 @@ function updateVerseDisplay(container) {
   qs('#verseText', container).textContent = verse.text;
   qs('#verseRef', container).textContent = verse.ref;
   const bookmarkBtn = qs('#btnBookmarkVerse', container);
-  bookmarkBtn.style.color = isBookmarked(verse.ref) ? 'var(--gold)' : '';
+  bookmarkBtn.setAttribute('aria-pressed', String(isBookmarked(verse.ref)));
 }
 
 function copyVerse(container) {
@@ -412,10 +419,10 @@ async function renderPsalmOfDay(container) {
         <div class="section-title">Salmo do Dia</div>
         <div class="prayer-card" style="position:relative;">
           
-          <div id="btnOpenPsalm" style="cursor:pointer;">
+          <a id="btnOpenPsalm" href="#/biblia/18/${chapterIndex}/versiculo/0">
             <h4>${icons.bibleNav} Salmos ${chapterIndex + 1}:1</h4>
             <p class="verse-text" style="margin-bottom:16px; color:var(--text-primary); font-size:19px; line-height:1.65;">${texto}</p>
-          </div>
+          </a>
           <div class="verse-actions">
             <button class="icon-btn" id="btnPsalmTTS" title="Ouvir salmo" aria-label="Ouvir salmo do dia">${icons.listen}</button>
         <button class="icon-btn" id="btnCopyPsalm" title="Copiar" aria-label="Copiar salmo">${icons.copy}</button>
@@ -429,14 +436,11 @@ async function renderPsalmOfDay(container) {
       const btnTTSSalmo = qs('#btnPsalmTTS', slot);
       btnTTSSalmo.addEventListener('click', () => falarCartao(btnTTSSalmo, referenciaFalada(ref) + '. ' + texto, 'Lendo salmo do dia...'));
       const marcador = qs('#btnBookmarkPsalm', slot);
-      marcador.style.color = isBookmarked(ref) ? 'var(--gold)' : '';
-      qs('#btnOpenPsalm', slot).addEventListener('click', () => {
-        navigateTo(`/biblia/18/${chapterIndex}/versiculo/0`);
-      });
+      marcador.setAttribute('aria-pressed', String(isBookmarked(ref)));
       qs('#btnCopyPsalm', slot).addEventListener('click', () => copiarTexto(texto + ' — ' + ref, 'Salmo copiado!'));
       marcador.addEventListener('click', () => {
         toggleBookmark(ref);
-        marcador.style.color = isBookmarked(ref) ? 'var(--gold)' : '';
+        marcador.setAttribute('aria-pressed', String(isBookmarked(ref)));
       });
       qs('#btnSharePsalm', slot).addEventListener('click', () => compartilharTexto(texto + ' — ' + ref, 'Bíblia de Estudo LS'));
       qs('#btnImagePsalm', slot).addEventListener('click', () => imagemDoTexto(texto, ref));
@@ -531,7 +535,7 @@ export const homePage = {
       toast.info('Novo versículo carregado');
     });
     qs('#btnVerseTTS', container).addEventListener('click', () => toggleVerseAudio(container));
-    qs('#btnSeeAll', container).addEventListener('click', () => toast.info('Mais recursos em breve'));
+    qs('#btnSeeAll', container).addEventListener('click', () => document.getElementById('bottomMenuToggle').click());
     qs('#plan1', container).addEventListener('click', () => navigateTo('/planos/trinta-dias-com-jesus'));
     qs('#plan2', container).addEventListener('click', () => navigateTo('/planos/salmos-de-conforto'));
     qs('#btnSeeAllPlans', container).addEventListener('click', () => navigateTo('/planos'));

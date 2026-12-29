@@ -2,7 +2,8 @@
 // Monta a casca do app (splash, relógio, tema, navegação) e registra as
 // rotas que o roteador (router.js) usa para decidir o que renderizar
 // dentro de #appContent.
-import { qs, qsa, el } from './utils/dom.js';
+import { qs, el } from './utils/dom.js';
+import { initDock } from './components/glassDock.js';
 import { icons } from './components/icons.js';
 import { registerRoute, setNotFound, onRouteChange, initRouter, navigateTo } from './router.js';
 import { bindHeaderTitleElement, setHeaderTitle } from './state/header.js';
@@ -45,15 +46,6 @@ import { initBrowserMediaPlaybackSync } from './features/audio/browserMediaPlayb
 // Sincronizador global: permanece ativo mesmo quando a rota de estudo é desmontada.
 initBrowserMediaPlaybackSync();
 
-// Fecha o menu flutuante depois de escolher um item.
-document.addEventListener('click', (e) => {
-  if (!e.target.closest || !e.target.closest('.bottom-nav .nav-item')) return;
-  const menu = document.querySelector('.bottom-nav.compact-menu');
-  const toggle = document.querySelector('#bottomMenuToggle');
-  if (menu) menu.classList.remove('menu-open');
-  if (toggle) toggle.setAttribute('aria-expanded', 'false');
-});
-
 const NAV_ICONS = {
   home: icons.home,
   bible: icons.bibleNav,
@@ -63,7 +55,7 @@ const NAV_ICONS = {
   diary: icons.diary,
   quiz: icons.quiz,
   profile: icons.profile,
-  favorites: '♥',
+  favorites: icons.bookmark,
   assistant: icons.angel,
   settings: icons.settings
 };
@@ -80,21 +72,6 @@ function initSplashScreen() {
   };
 
   setTimeout(hide, 1000);
-}
-
-function initBottomNavIcons() {
-  qsa('.nav-item').forEach((btn) => {
-    const key = btn.dataset.navKey;
-    const iconHost = qs('.nav-icon', btn);
-    iconHost.innerHTML = NAV_ICONS[key] || '';
-    btn.addEventListener('click', () => navigateTo(btn.dataset.route));
-  });
-}
-
-function updateBottomNav(navKey) {
-  qsa('.nav-item').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.navKey === navKey);
-  });
 }
 
 function renderHeaderActions(meta) {
@@ -129,8 +106,8 @@ function renderHeaderActions(meta) {
   host.appendChild(themeBtn);
 }
 
-function initRoutes() {
-  registerRoute('/', homePage, { title: 'Bíblia de Estudo LS', navKey: 'home' });
+function initRoutes(updateBottomNav) {
+  registerRoute('/', homePage, { title: 'Bíblia de Estudo LS', navKey: 'home', showSearch: true });
   registerRoute('/biblia', bookListPage, { title: 'Bíblia Sagrada', navKey: 'bible', showSearch: true });
   registerRoute('/biblia/busca', searchPage, { title: 'Buscar na Bíblia', navKey: 'bible', showBack: true });
   registerRoute('/biblia/:book', chapterGridPage, { title: 'Bíblia Sagrada', navKey: 'bible', showBack: true, showSearch: true });
@@ -153,8 +130,8 @@ function initRoutes() {
   registerRoute('/estudo/:book/:chapter/:verse', studyCornerPage, { title: 'Cantinho de Estudo', navKey: null, showBack: true });
   registerRoute('/perfil', profilePage, { title: 'Meu Perfil', navKey: 'profile' });
   registerRoute('/versiculos-lidos', readHistoryPage, { title: 'Versículos Lidos', navKey: null, showBack: true });
-  registerRoute('/favoritos', reviewPage, { title: 'Meus Marcadores', navKey: null, showBack: true });
-  registerRoute('/anotacoes', reviewPage, { title: 'Meus Marcadores', navKey: null, showBack: true });
+  registerRoute('/favoritos', reviewPage, { title: 'Meus Marcadores', navKey: 'favorites', showBack: true });
+  registerRoute('/anotacoes', reviewPage, { title: 'Meus Marcadores', navKey: 'favorites', showBack: true });
   registerRoute('/assistente', assistantPage, { title: 'Assistente Bíblico', navKey: 'assistant', showBack: true });
   registerRoute('/configuracoes', settingsPage, { title: 'Configurações', navKey: 'settings', showBack: true });
   setNotFound(notFoundPage);
@@ -169,8 +146,7 @@ function initRoutes() {
 async function init() {
   bindHeaderTitleElement(qs('#headerTitle'));
   initSplashScreen();
-  initBottomNavIcons();
-  initRoutes();
+  initRoutes(initDock(NAV_ICONS, navigateTo));
   await aguardarAuthInicial();
   initRouter(qs('#appContent'));
   initDailyNotification();
@@ -189,39 +165,6 @@ if (document.readyState === 'loading') {
 } else {
   init();
 }
-
-(() => {
-  const initCompactBottomMenu = () => {
-    const toggle = document.querySelector('#bottomMenuToggle');
-    const menu = document.querySelector('.bottom-nav.compact-menu');
-
-    if (!toggle || !menu) return;
-
-    toggle.addEventListener('click', (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-
-      const aberto = menu.classList.toggle('menu-open');
-
-      toggle.setAttribute('aria-expanded', String(aberto));
-      toggle.setAttribute('aria-label', aberto ? 'Fechar menu' : 'Abrir menu');
-    });
-
-    document.addEventListener('click', (event) => {
-      if (!menu.contains(event.target)) {
-        menu.classList.remove('menu-open');
-        toggle.setAttribute('aria-expanded', 'false');
-        toggle.setAttribute('aria-label', 'Abrir menu');
-      }
-    });
-  };
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initCompactBottomMenu);
-  } else {
-    initCompactBottomMenu();
-  }
-})();
 
 (() => {
 

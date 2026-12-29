@@ -46,21 +46,21 @@ function template(currentLayout = 'grid') {
   return `
     ${versionSelectorHtml()}
     <div class="bible-nav-header">
-      <div class="bible-nav-tabs" role="tablist">
-        <button class="bible-nav-tab active" data-testament="old" role="tab" aria-selected="true">
+      <div class="bible-nav-tabs" role="tablist" aria-label="Testamento">
+        <button class="bible-nav-tab active" data-testament="old" role="tab" aria-selected="true" aria-controls="bookListOld">
           <span>Antigo Test.</span>
           <span class="bible-nav-tab-badge">39</span>
         </button>
-        <button class="bible-nav-tab" data-testament="new" role="tab" aria-selected="false">
+        <button class="bible-nav-tab" data-testament="new" role="tab" aria-selected="false" tabindex="-1" aria-controls="bookListNew">
           <span>Novo Test.</span>
           <span class="bible-nav-tab-badge">27</span>
         </button>
       </div>
       <div class="bible-layout-toggle" role="group" aria-label="Modo de visualização dos livros">
-        <button type="button" class="bible-layout-btn ${currentLayout === 'grid' ? 'active' : ''}" data-layout="grid" title="Exibir em botões" aria-label="Exibir em botões">
+        <button type="button" class="bible-layout-btn ${currentLayout === 'grid' ? 'active' : ''}" data-layout="grid" aria-pressed="${currentLayout === 'grid'}" title="Exibir em botões" aria-label="Exibir em botões">
           ${icons.grid}
         </button>
-        <button type="button" class="bible-layout-btn ${currentLayout === 'list' ? 'active' : ''}" data-layout="list" title="Exibir em lista" aria-label="Exibir em lista">
+        <button type="button" class="bible-layout-btn ${currentLayout === 'list' ? 'active' : ''}" data-layout="list" aria-pressed="${currentLayout === 'list'}" title="Exibir em lista" aria-label="Exibir em lista">
           ${icons.list}
         </button>
       </div>
@@ -68,7 +68,7 @@ function template(currentLayout = 'grid') {
 
     <div class="book-search-bar" role="search">
       <span class="book-search-icon" aria-hidden="true">${icons.search}</span>
-      <input type="text" class="book-search-input" id="bookSearchInput" placeholder="Buscar livro (ex: Salmos, Mateus, Gn)..." aria-label="Buscar livro na lista">
+      <input type="text" class="book-search-input" id="bookSearchInput" placeholder="Buscar livro ou abreviação" aria-label="Buscar livro na lista">
       <button type="button" class="book-search-clear" id="bookSearchClear" style="display:none" aria-label="Limpar busca">
         ${icons.close}
       </button>
@@ -186,6 +186,7 @@ export const bookListPage = {
         const isThis = tab.dataset.testament === testament;
         tab.classList.toggle('active', isThis);
         tab.setAttribute('aria-selected', String(isThis));
+        tab.tabIndex = isThis ? 0 : -1;
       });
       oldList.style.display = testament === 'old' ? '' : 'none';
       newList.style.display = testament === 'new' ? '' : 'none';
@@ -198,6 +199,7 @@ export const bookListPage = {
       newList.classList.toggle('is-list-view', isList);
       qsa('.bible-layout-btn', container).forEach((btn) => {
         btn.classList.toggle('active', btn.dataset.layout === layout);
+        btn.setAttribute('aria-pressed', String(btn.dataset.layout === layout));
       });
     }
 
@@ -205,9 +207,16 @@ export const bookListPage = {
     updateLists();
 
     // Alternar abas Antigo / Novo Testamento
-    qsa('.bible-nav-tab', container).forEach((tab) => {
-      tab.addEventListener('click', () => {
-        setTestament(tab.dataset.testament);
+    const tabs = qsa('.bible-nav-tab', container);
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => setTestament(tab.dataset.testament));
+      tab.addEventListener('keydown', (event) => {
+        const targets = { ArrowLeft: 1 - index, ArrowRight: 1 - index, Home: 0, End: 1 };
+        const target = tabs[targets[event.key]];
+        if (!target) return;
+        event.preventDefault();
+        setTestament(target.dataset.testament);
+        target.focus();
       });
     });
 
