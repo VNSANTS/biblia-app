@@ -1,5 +1,7 @@
 // Página Home: versículo do dia, sequência, acesso rápido e planos de leitura.
 import { qs, qsa, el } from '../../utils/dom.js';
+import { mountDrop } from '../../components/nexusDrop.mjs';
+import { mountOptics } from '../../components/glassDock.js';
 import { icons } from '../../components/icons.js';
 import { toast } from '../../utils/toast.js';
 import { getItem, setItem, STORAGE_KEYS } from '../../utils/storage.js';
@@ -180,7 +182,7 @@ function getTodaysPrayer() {
 }
 
 function template() {
-  const heroImage = heroImageForTheme(getTheme());
+
   prayerIndex = null;
   const oracao = getTodaysPrayer();
   const streak = statsRepository.getStreak();
@@ -196,12 +198,14 @@ function template() {
   const plan2 = planCardData('salmos-de-conforto');
   return `
     <div class="home-today">
-    <section class="daily" aria-label="Meditação de hoje">
-      <div class="hero-card">
-        <img src="${heroImage}" alt="" aria-hidden="true" decoding="async" data-home-hero-image>
+      <section class="daily" aria-label="Meditação de hoje">
+        <div class="daily-tabs" role="tablist" aria-label="Leitura do dia">
+          <button id="verseTab" role="tab" aria-controls="versePanel" aria-selected="true">Versículo</button>
+          <button id="prayerTab" role="tab" aria-controls="prayerPanel" aria-selected="false" tabindex="-1">Oração</button>
+          <button id="psalmTab" role="tab" aria-controls="psalmOfDaySlot" aria-selected="false" tabindex="-1">Salmo</button>
+        </div>
         <time class="today-date">${new Intl.DateTimeFormat('pt-BR', { weekday:'long', day:'numeric', month:'long' }).format(new Date())}</time>
-      </div>
-    <div class="verse-card">
+    <div class="verse-card" role="tabpanel" aria-labelledby="verseTab" id="versePanel">
       <div class="verse-label">${icons.bibleNav} Versículo do Dia</div>
       <div class="verse-text" id="verseText">${verse.text}</div>
       <div class="verse-ref" id="verseRef">${verse.ref}</div>
@@ -215,17 +219,9 @@ function template() {
         <button class="icon-btn" id="btnNewVerse" title="Novo versículo" aria-label="Carregar novo versículo">${icons.refresh}</button>
       </div>
     </div>
-    </section>
-
-    <div id="continueReadingSlot"></div>
-    <div class="daily-links">
-      <button type="button" data-route="/biblia">${icons.bookOutline} Ler a Bíblia</button>
-      <button type="button" data-route="/planos">${icons.planBook} Planos</button>
-    </div>
-
-    <div class="verse-card">
+    <div class="verse-card" role="tabpanel" aria-labelledby="prayerTab" id="prayerPanel" hidden>
       <div class="verse-label">${icons.prayer} Oração do Dia</div>
-      
+
       <div class="verse-ref" id="prayerTitle">${oracao.title}</div>
       <div class="verse-text" id="prayerText">${oracao.text}</div>
       <div class="verse-actions">
@@ -240,6 +236,14 @@ function template() {
         <button type="button" class="prayer-amen" id="btnAllPrayers">Ver todas</button>
       </div>
     </div>
+        <div role="tabpanel" id="psalmOfDaySlot" aria-labelledby="psalmTab" hidden>Carregando salmo…</div>
+      </section>
+    <div id="continueReadingSlot"></div>
+    <div class="daily-links">
+      <button type="button" data-route="/biblia">${icons.bookOutline} Ler a Bíblia</button>
+      <button type="button" data-route="/planos">${icons.planBook} Planos</button>
+    </div>
+
     </div>
 
     <div class="home-study">
@@ -304,7 +308,7 @@ function template() {
     </button>
     </div>
     <div class="home-devotion">
-    <div id="psalmOfDaySlot"></div>
+
 
     <div class="section-title">Louvor do Dia</div>
     <div class="prayer-card">
@@ -451,7 +455,9 @@ async function renderPsalmOfDay(container) {
         toast.info('Novo salmo carregado');
       });
     } catch (_e) {
-      // dado indisponível — não quebra a Home por causa disso
+      if (!slot.querySelector('#btnOpenPsalm')) {
+        slot.textContent = 'Não foi possível carregar o salmo. Confira a conexão e tente novamente.';
+      }
     }
   }
 
@@ -510,9 +516,49 @@ async function renderContinueReadingCard(container) {
 }
 
 
+function mountDaily(container) {
+  const track = qs('.daily-tabs', container);
+  const tabs = qsa('[role="tab"]', track);
+  const drop = mountDrop(track, tabs[0]);
+  const disposeLens = mountOptics(qs('.daily', container), 'daily');
+  function pick(next) {
+    if (next.getAttribute('aria-selected') === 'true') return;
+    if (audioAtivo || isSpeakingVerse) {
+      stopSpeech();
+      pararAudioExtra();
+      isSpeakingVerse = false;
+      qs('#btnVerseTTS', container).classList.remove('playing');
+    }
+    tabs.forEach(tab => {
+      const active = tab === next;
+      tab.tabIndex = active ? 0 : -1;
+      tab.setAttribute('aria-selected', String(active));
+      document.getElementById(tab.getAttribute('aria-controls')).hidden = !active;
+    });
+    drop.select(next);
+  }
+  tabs.forEach((tab,i) => {
+    tab.addEventListener('click', () => pick(tab));
+    tab.addEventListener('keydown', event => {
+      const n = tabs.length;
+      const index = { ArrowLeft:(i+n-1)%n, ArrowRight:(i+1)%n, Home:0, End:n-1 }[event.key];
+      if (index == null) return;
+      event.preventDefault();
+      pick(tabs[index]);
+      tabs[index].focus();
+    });
+  });
+  return () => { drop.destroy(); disposeLens?.(); };
+}
+
 export const homePage = {
   render(container) {
+    const heroImage = heroImageForTheme(getTheme());
+    const scene = el('div', { className: 'home-backdrop', 'aria-hidden': 'true' });
+    scene.innerHTML = `<img src="${heroImage}" alt="" aria-hidden="true" decoding="async" data-home-hero-image>`;
+    container.parentElement.prepend(scene);
     container.innerHTML = '<div class="home-grid">' + template() + '</div>';
+    const disposeDaily = mountDaily(container);
 
     qs('#btnCopyVerse', container).addEventListener('click', () => copyVerse(container));
     qs('#btnBookmarkVerse', container).addEventListener('click', () => {
@@ -592,6 +638,8 @@ export const homePage = {
     renderPsalmOfDay(container);
 
     return () => {
+      scene.remove();
+      disposeDaily();
       if (audioAtivo) { stopSpeech(); pararAudioExtra(); }
       if (isSpeakingVerse) {
         stopSpeech();

@@ -33,58 +33,41 @@
   <div class="toast" id="toast" role="status"></div>
 
   <nav class="glass-dock" aria-label="Navegação principal">
-    <svg width="0" height="0" class="optics" aria-hidden="true" focusable="false">
-      <defs>
-        <filter id="dock-optics" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
-          <feImage id="dock-map" width="100%" height="100%" preserveAspectRatio="none" result="map"/>
-          <feDisplacementMap in="SourceGraphic" in2="map" scale="22" xChannelSelector="R" yChannelSelector="G"/>
-        </filter>
-      </defs>
-    </svg>
-    <div class="dock-links">
-      <span class="dock-drop" aria-hidden="true"></span>
-      <button type="button" class="dock-action" data-nav-key="home" data-route="/">
-        <span class="nav-icon"></span><span>Início</span>
-      </button>
-      <button type="button" class="dock-action" data-nav-key="bible" data-route="/biblia">
-        <span class="nav-icon"></span><span>Bíblia</span>
-      </button>
-      <button type="button" class="dock-action" data-nav-key="prayer" data-route="/oracao">
-        <span class="nav-icon"></span><span>Oração</span>
-      </button>
-      <button type="button" class="dock-action" data-nav-key="profile" data-route="/perfil">
-        <span class="nav-icon"></span><span>Perfil</span>
-      </button>
-      <button class="dock-action" id="bottomMenuToggle" type="button" aria-haspopup="dialog" aria-controls="moreMenu" aria-expanded="false">
-        <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="4" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="20" cy="12" r="2"/></svg></span>
-        <span>Mais</span>
-      </button>
-    </div>
-    <dialog id="moreMenu" aria-labelledby="moreTitle">
-      <div class="more-head">
-        <h2 id="moreTitle">Mais opções</h2>
-        <button class="icon-btn" type="button" aria-label="Fechar menu" id="closeMenu" autofocus>×</button>
-      </div>
+    <button id="bottomMenuToggle" type="button" aria-label="Abrir menu" aria-haspopup="dialog" aria-controls="moreMenu" aria-expanded="false"></button>
+    <dialog id="moreMenu" aria-label="Navegação">
       <div class="more-links">
-      <button type="button" class="dock-action" data-nav-key="title-index" data-route="/indice-titulos">
-        <span class="nav-icon"></span><span>Títulos</span>
-      </button>
-      <button type="button" class="dock-action" data-nav-key="diary" data-route="/diario">
-        <span class="nav-icon"></span><span>Diário</span>
-      </button>
-      <button type="button" class="dock-action" data-nav-key="quiz" data-route="/quiz">
-        <span class="nav-icon"></span><span>Quiz</span>
-      </button>
-      <button type="button" class="dock-action" data-nav-key="assistant" data-route="/assistente">
-        <span class="nav-icon"><img src="assets/icons/assistant-angel.jpg" alt="" class="assistant-angel-image"></span><span>Assistente</span>
-      </button>
-      <button type="button" class="dock-action" data-nav-key="favorites" data-route="/favoritos">
-        <span class="nav-icon"></span><span>Marcadores</span>
-      </button>
-      <button type="button" class="dock-action" data-nav-key="settings" data-route="/configuracoes">
-        <span class="nav-icon"></span><span>Ajustes</span>
-      </button>
+        <button type="button" class="dock-action" data-nav-key="home" data-route="/">
+          <span class="nav-icon"></span><span>Início</span>
+        </button>
+        <button type="button" class="dock-action" data-nav-key="bible" data-route="/biblia">
+          <span class="nav-icon"></span><span>Bíblia</span>
+        </button>
+        <button type="button" class="dock-action" data-nav-key="prayer" data-route="/oracao">
+          <span class="nav-icon"></span><span>Oração</span>
+        </button>
+        <button type="button" class="dock-action" data-nav-key="profile" data-route="/perfil">
+          <span class="nav-icon"></span><span>Perfil</span>
+        </button>
+        <button type="button" class="dock-action" data-nav-key="title-index" data-route="/indice-titulos">
+          <span class="nav-icon"></span><span>Títulos</span>
+        </button>
+        <button type="button" class="dock-action" data-nav-key="diary" data-route="/diario">
+          <span class="nav-icon"></span><span>Diário</span>
+        </button>
+        <button type="button" class="dock-action" data-nav-key="quiz" data-route="/quiz">
+          <span class="nav-icon"></span><span>Quiz</span>
+        </button>
+        <button type="button" class="dock-action" data-nav-key="assistant" data-route="/assistente">
+          <span class="nav-icon"><img src="assets/icons/assistant-angel.jpg" alt="" class="assistant-angel-image"></span><span>Assistente</span>
+        </button>
+        <button type="button" class="dock-action" data-nav-key="favorites" data-route="/favoritos">
+          <span class="nav-icon"></span><span>Marcadores</span>
+        </button>
+        <button type="button" class="dock-action" data-nav-key="settings" data-route="/configuracoes">
+          <span class="nav-icon"></span><span>Ajustes</span>
+        </button>
       </div>
+      <button type="button" aria-label="Fechar menu" id="closeMenu" autofocus></button>
     </dialog>
   </nav>
 </div>

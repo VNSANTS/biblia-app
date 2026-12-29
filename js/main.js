@@ -47,6 +47,7 @@ import { initBrowserMediaPlaybackSync } from './features/audio/browserMediaPlayb
 initBrowserMediaPlaybackSync();
 
 const NAV_ICONS = {
+  close: icons.close,
   home: icons.home,
   bible: icons.bibleNav,
   'title-index': icons.list,

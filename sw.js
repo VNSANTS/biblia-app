@@ -1,8 +1,9 @@
 const CACHE_PREFIX = 'biblia-estudo-';
-const CACHE_NAME = 'biblia-estudo-v3.4-glass1';
+const CACHE_NAME = 'biblia-estudo-v3.4-glass2';
 const APP_SHELL = [
   './css/glass.css',
   './js/components/glassDock.js',
+  './js/components/nexusDrop.mjs',
   './assets/hero-light.png',
   './assets/hero.webp',
   './assets/icons/bible-icon.png',

@@ -6,6 +6,7 @@ import { navigateTo } from '../../router.js';
 import { getAllBooks } from '../../data-access/bibleRepository.js';
 import { BIBLE_VERSIONS } from '../../../data/bibleVersions.js';
 import { getBibleVersion, setBibleVersion } from '../../state/bibleVersion.js';
+import { mountDrop } from '../../components/nexusDrop.mjs';
 import { icons } from '../../components/icons.js';
 
 const STORAGE_LAYOUT_KEY = 'biblia_layout_livros'; // 'grid' (botões) ou 'list'
@@ -149,6 +150,8 @@ export const bookListPage = {
     const searchInput = qs('#bookSearchInput', container);
     const clearBtn = qs('#bookSearchClear', container);
 
+    const tabs = qsa('.bible-nav-tab', container);
+    const lens = mountDrop(qs('.bible-nav-tabs',container), tabs[0]);
     let activeTestament = 'old';
 
     function updateLists(filteredOld = oldBooks, filteredNew = newBooks) {
@@ -182,6 +185,7 @@ export const bookListPage = {
 
     function setTestament(testament) {
       activeTestament = testament;
+      lens.select(tabs[testament === 'old' ? 0 : 1]);
       qsa('.bible-nav-tab', container).forEach((tab) => {
         const isThis = tab.dataset.testament === testament;
         tab.classList.toggle('active', isThis);
@@ -207,7 +211,6 @@ export const bookListPage = {
     updateLists();
 
     // Alternar abas Antigo / Novo Testamento
-    const tabs = qsa('.bible-nav-tab', container);
     tabs.forEach((tab, index) => {
       tab.addEventListener('click', () => setTestament(tab.dataset.testament));
       tab.addEventListener('keydown', (event) => {
@@ -254,6 +257,10 @@ export const bookListPage = {
       handleSearch();
     });
 
-    attachVersionSelector(container, () => bookListPage.render(container, params, isCurrent));
+    attachVersionSelector(container, () => {
+      lens.destroy();
+      bookListPage.render(container, params, isCurrent);
+    });
+    return () => lens.destroy();
   },
 };
