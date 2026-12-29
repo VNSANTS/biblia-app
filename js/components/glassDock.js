@@ -77,15 +77,33 @@ export function initDock(icons, navigateTo) {
     menu.showModal();
     toggle.setAttribute('aria-expanded', 'true');
   });
-  menu.querySelector('#closeMenu').addEventListener('click', () => menu.close());
+  let exiting;
+  function dismiss() {
+    if (exiting || !menu.open) return;
+    if (!menu.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      menu.close();
+      return;
+    }
+    exiting = menu.animate([{opacity:1, transform:'scale(1)'}, {opacity:0, transform:'scale(.78)'}],
+      {duration:180, easing:'ease-in'});
+    exiting.onfinish = () => menu.close();
+  }
+  menu.addEventListener('cancel', event => { event.preventDefault(); dismiss(); });
+  menu.querySelector('#closeMenu').addEventListener('click', dismiss);
   menu.addEventListener('click', event => {
     if (event.target !== menu) return;
     const box = menu.getBoundingClientRect();
     if (event.clientX < box.left || event.clientX > box.right ||
-        event.clientY < box.top || event.clientY > box.bottom) menu.close();
+        event.clientY < box.top || event.clientY > box.bottom) dismiss();
   });
   menu.addEventListener('close', () => {
-    if (!menu.open) toggle.setAttribute('aria-expanded', 'false');
+    exiting?.cancel();
+    exiting = null;
+    if (!menu.open) {
+      toggle.setAttribute('aria-expanded', 'false');
+      if (toggle.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+        toggle.animate([{transform:'scale(.72) rotate(-28deg)'},{transform:'scale(1.09) rotate(4deg)',offset:.65},{transform:'none'}], {duration:340,easing:'ease-out'});
+    }
   });
   mountOptics(toggle, 'dock');
 
