@@ -1,130 +1,130 @@
 import { getItem, setItem, STORAGE_KEYS } from '../utils/storage.js';
-
-import {
-  sincronizarFavoritos,
-  enviarFavoritoParaNuvem,
-  removerFavoritoDaNuvem
-} from '../firebase/favoritesSync.js';
-
-import { auth } from '../firebase/firebaseConfig.js';
+import { supabase } from '../supabaseClient.js';
+import { usuarioAtual } from '../supabaseAuth.js';
 
 function makeId(bookIndex, chapterIndex, verseIndex) {
   return `${bookIndex}-${chapterIndex}-${verseIndex}`;
 }
 
 /*
- * Cada usuário possui seu próprio armazenamento local.
- *
- * Exemplo:
- * biblia:favorites:UID_DO_USUARIO
- *
- * Sem usuário autenticado, não existe lista de favoritos.
+ * Cada conta possui seu próprio armazenamento local.
+ * Sem login, os dados ficam em uma chave anônima separada.
  */
 function getUser() {
-  return auth.currentUser;
+  return usuarioAtual();
 }
 
-function getStorageKey() {
-  const user = getUser();
-
-  if (!user) {
-    return null;
-  }
-
-  return `${STORAGE_KEYS.favorites}:${user.uid}`;
+function getStorageKey(user = getUser()) {
+  return user
+    ? `${STORAGE_KEYS.favorites}:${user.id}`
+    : STORAGE_KEYS.anonymousFavorites;
 }
 
 /*
- * Migra uma única vez os favoritos antigos que estavam
- * na chave global "biblia:favorites" para o usuário
- * atualmente autenticado.
+ * Registros legados são preservados no espaço anônimo.
+ * Nunca são importados automaticamente para uma conta.
  */
-function migrateLegacyFavorites() {
-  const user = getUser();
+function readAll(user = getUser()) {
+  const key = getStorageKey(user);
+  const saved = getItem(key, null);
 
-  if (!user) return;
-
-  const userKey = getStorageKey();
-
-  if (!userKey) return;
-
-  const existingUserItems = getItem(userKey, null);
-
-  if (Array.isArray(existingUserItems)) {
-    return;
+  if (Array.isArray(saved)) {
+    return saved;
   }
 
-  const legacyItems = getItem(STORAGE_KEYS.favorites, null);
-
-  if (!Array.isArray(legacyItems) || legacyItems.length === 0) {
-    setItem(userKey, []);
-    return;
-  }
-
-  setItem(userKey, legacyItems);
-
-  console.log(
-    '[Favoritos] Dados antigos migrados para o usuário:',
-    user.uid
-  );
-}
-
-function readAll() {
-  const user = getUser();
-
-  if (!user) {
+  if (user) {
     return [];
   }
 
-  migrateLegacyFavorites();
+  const legacyItems = getItem(STORAGE_KEYS.favorites, []);
+  const validItems = Array.isArray(legacyItems)
+    ? legacyItems.filter(item =>
+        item &&
+        typeof item === 'object' &&
+        !Array.isArray(item) &&
+        typeof item.id === 'string'
+      )
+    : [];
 
-  const key = getStorageKey();
-
-  if (!key) {
-    return [];
-  }
-
-  const saved = getItem(key, []);
-
-  return Array.isArray(saved) ? saved : [];
+  setItem(key, validItems);
+  return validItems;
 }
 
-function writeAll(items) {
-  const key = getStorageKey();
+function writeAll(items, user = getUser()) {
+  return setItem(getStorageKey(user), items);
+}
 
-  if (!key) {
-    console.warn(
-      '[Favoritos] Tentativa de gravar favoritos sem usuário autenticado.'
-    );
-    return false;
-  }
+function itemToRow(item, userId) {
+  return {
+    user_id: userId,
+    id: item.id,
+    book_index: item.bookIndex,
+    book_name: item.bookName,
+    chapter_index: item.chapterIndex,
+    verse_index: item.verseIndex,
+    reference: item.reference,
+    text: item.text,
+    favorite: !!item.favorite,
+    note: item.note || '',
+    created_at: item.createdAt,
+    updated_at: item.updatedAt,
+  };
+}
 
-  return setItem(key, items);
+function rowToItem(row) {
+  return {
+    id: row.id,
+    bookIndex: row.book_index,
+    bookName: row.book_name,
+    chapterIndex: row.chapter_index,
+    verseIndex: row.verse_index,
+    reference: row.reference,
+    text: row.text,
+    favorite: !!row.favorite,
+    note: row.note || '',
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
 }
 
 function syncItem(item) {
   const user = getUser();
 
   if (!user) {
-    console.warn(
-      '[Favoritos] Sincronização ignorada: usuário não autenticado.'
-    );
+    return;
+  }
+
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
     return;
   }
 
   if (!item?.id) {
-    console.warn(
-      '[Favoritos] Item sem ID.'
-    );
+    console.warn('[Favoritos] Item sem ID.');
     return;
   }
 
-  void enviarFavoritoParaNuvem(item).catch((error) => {
-    console.error(
-      '[Firebase Sync] Erro ao enviar favorito/anotação:',
-      error
-    );
-  });
+  void supabase
+    .from('user_favorites')
+    .upsert(
+      itemToRow(item, user.id),
+      {
+        onConflict: 'user_id,id',
+      }
+    )
+    .then(({ error }) => {
+      if (error) {
+        console.error(
+          '[Supabase] Erro ao enviar favorito/anotação:',
+          error
+        );
+      }
+    })
+    .catch((error) => {
+      console.error(
+        '[Supabase] Erro inesperado ao enviar favorito/anotação:',
+        error
+      );
+    });
 }
 
 function deleteItem(id) {
@@ -134,12 +134,29 @@ function deleteItem(id) {
     return;
   }
 
-  void removerFavoritoDaNuvem(id).catch((error) => {
-    console.error(
-      '[Firebase Sync] Erro ao remover favorito/anotação:',
-      error
-    );
-  });
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    return;
+  }
+
+  void supabase
+    .from('user_favorites')
+    .delete()
+    .eq('user_id', user.id)
+    .eq('id', id)
+    .then(({ error }) => {
+      if (error) {
+        console.error(
+          '[Supabase] Erro ao remover favorito/anotação:',
+          error
+        );
+      }
+    })
+    .catch((error) => {
+      console.error(
+        '[Supabase] Erro inesperado ao remover favorito/anotação:',
+        error
+      );
+    });
 }
 
 function createEntry(info) {
@@ -165,35 +182,120 @@ function createEntry(info) {
 }
 
 export const favoritesRepository = {
-
-  async syncWithCloud() {
-    const user = getUser();
+  async syncWithCloud(user = getUser()) {
+    const localItems = readAll(user);
 
     if (!user) {
-      console.log(
-        '[Firebase Sync] Nenhum usuário autenticado. Favoritos isolados.'
-      );
-
-      return [];
+      return localItems;
     }
 
-    const localItems = readAll();
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      return localItems;
+    }
 
     try {
-      const mergedItems = await sincronizarFavoritos(localItems);
+      const { data, error } = await supabase
+        .from('user_favorites')
+        .select(
+          'id, book_index, book_name, chapter_index, verse_index, reference, text, favorite, note, created_at, updated_at'
+        )
+        .eq('user_id', user.id);
 
-      writeAll(mergedItems);
+      if (error) {
+        throw error;
+      }
+
+      const cloudItems = Array.isArray(data)
+        ? data.map(rowToItem)
+        : [];
+
+      const mergedById = new Map();
+
+      for (const item of cloudItems) {
+        mergedById.set(item.id, item);
+      }
+
+      for (const item of localItems) {
+        const cloudItem = mergedById.get(item.id);
+
+        if (!cloudItem) {
+          mergedById.set(item.id, item);
+          continue;
+        }
+
+        const localTime = new Date(
+          item.updatedAt || item.createdAt || 0
+        ).getTime();
+
+        const cloudTime = new Date(
+          cloudItem.updatedAt || cloudItem.createdAt || 0
+        ).getTime();
+
+        if (localTime >= cloudTime) {
+          mergedById.set(item.id, item);
+        }
+      }
+
+      const mergedItems = Array.from(mergedById.values());
+
+      // A gravação usa a conta capturada no início da sincronização.
+      writeAll(mergedItems, user);
+
+      if (mergedItems.length > 0) {
+        const rows = mergedItems.map(item =>
+          itemToRow(item, user.id)
+        );
+
+        const { error: upsertError } = await supabase
+          .from('user_favorites')
+          .upsert(rows, {
+            onConflict: 'user_id,id',
+          });
+
+        if (upsertError) {
+          console.error(
+            '[Supabase] Erro ao enviar favoritos mesclados:',
+            upsertError
+          );
+        }
+      }
 
       return mergedItems;
-
     } catch (error) {
       console.error(
-        '[Firebase Sync] Erro ao sincronizar favoritos:',
+        '[Supabase] Erro ao sincronizar favoritos:',
         error
       );
 
       return localItems;
     }
+  },
+
+  async importItems(incoming) {
+    const user = getUser();
+    const porId = new Map(readAll(user).map((item) => [item.id, item]));
+    let adicionados = 0;
+    let atualizados = 0;
+    let mantidos = 0;
+    for (const novo of incoming) {
+      const atual = porId.get(novo.id);
+      if (!atual) {
+        porId.set(novo.id, novo);
+        adicionados++;
+        continue;
+      }
+      const tAtual = new Date(atual.updatedAt || atual.createdAt || 0).getTime();
+      const tNovo = new Date(novo.updatedAt || novo.createdAt || 0).getTime();
+      if (tNovo > tAtual) {
+        porId.set(novo.id, novo);
+        atualizados++;
+      } else {
+        mantidos++;
+      }
+    }
+    writeAll(Array.from(porId.values()), user);
+    await this.syncWithCloud(user);
+    return { ok: true, adicionados, atualizados, mantidos };
   },
 
   getAll() {
@@ -228,7 +330,11 @@ export const favoritesRepository = {
     );
   },
 
-  isFavorite(bookIndex, chapterIndex, verseIndex) {
+  isFavorite(
+    bookIndex,
+    chapterIndex,
+    verseIndex
+  ) {
     const item = this.get(
       bookIndex,
       chapterIndex,
@@ -239,20 +345,6 @@ export const favoritesRepository = {
   },
 
   toggleFavorite(info) {
-    const user = getUser();
-
-    if (!user) {
-      console.warn(
-        '[Favoritos] Usuário não autenticado.'
-      );
-
-      alert(
-        'Faça login para usar os favoritos.'
-      );
-
-      return false;
-    }
-
     const items = readAll();
 
     const id = makeId(
@@ -269,7 +361,6 @@ export const favoritesRepository = {
       item = createEntry(info);
       item.favorite = true;
       items.push(item);
-
     } else {
       item.favorite = !item.favorite;
       item.updatedAt = new Date().toISOString();
@@ -288,34 +379,18 @@ export const favoritesRepository = {
       items.splice(index, 1);
 
       writeAll(items);
-
       deleteItem(id);
 
       return false;
     }
 
     writeAll(items);
-
     syncItem(item);
 
     return item.favorite;
   },
 
   saveNote(info, note) {
-    const user = getUser();
-
-    if (!user) {
-      console.warn(
-        '[Anotações] Usuário não autenticado.'
-      );
-
-      alert(
-        'Faça login para usar as anotações.'
-      );
-
-      return null;
-    }
-
     const items = readAll();
 
     const id = makeId(
@@ -349,14 +424,12 @@ export const favoritesRepository = {
       items.splice(index, 1);
 
       writeAll(items);
-
       deleteItem(id);
 
       return item;
     }
 
     writeAll(items);
-
     syncItem(item);
 
     return item;
@@ -367,16 +440,6 @@ export const favoritesRepository = {
     chapterIndex,
     verseIndex
   ) {
-    const user = getUser();
-
-    if (!user) {
-      console.warn(
-        '[Favoritos] Usuário não autenticado.'
-      );
-
-      return;
-    }
-
     const items = readAll();
 
     const id = makeId(
@@ -401,7 +464,6 @@ export const favoritesRepository = {
       item.updatedAt = new Date().toISOString();
 
       writeAll(items);
-
       syncItem(item);
 
       return;
@@ -421,16 +483,6 @@ export const favoritesRepository = {
     chapterIndex,
     verseIndex
   ) {
-    const user = getUser();
-
-    if (!user) {
-      console.warn(
-        '[Anotações] Usuário não autenticado.'
-      );
-
-      return;
-    }
-
     const items = readAll();
 
     const id = makeId(
@@ -463,7 +515,6 @@ export const favoritesRepository = {
     }
 
     writeAll(items);
-
     syncItem(item);
-  }
+  },
 };

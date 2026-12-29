@@ -1,38 +1,63 @@
-import { auth, db } from './firebase/firebaseConfig.js';
 // Ponto de entrada da aplicação.
 // Monta a casca do app (splash, relógio, tema, navegação) e registra as
 // rotas que o roteador (router.js) usa para decidir o que renderizar
 // dentro de #appContent.
-import { qs, qsa, el } from './utils/dom.js';
+import { qs, el } from './utils/dom.js';
+import { initDock } from './components/glassDock.js';
 import { icons } from './components/icons.js';
 import { registerRoute, setNotFound, onRouteChange, initRouter, navigateTo } from './router.js';
 import { bindHeaderTitleElement, setHeaderTitle } from './state/header.js';
 import { getTheme, toggleTheme, onThemeChange } from './state/theme.js';
+import { initDailyNotification } from './utils/dailyNotification.js';
+import { iniciarVerificacaoDeVersao } from './utils/updateCheck.js';
+import { initOnboarding } from './features/onboarding/onboarding.js';
+import { aguardarAuthInicial } from './supabaseAuth.js';
 
 import { homePage } from './features/home/home.js';
 import { bookListPage } from './features/bible/bookList.js';
 import { chapterGridPage } from './features/bible/chapterGrid.js';
 import { verseGridPage } from './features/bible/verseGrid.js';
 import { readerPage } from './features/bible/reader.js';
+import { readHistoryPage } from './features/bible/readHistory.js';
 import { searchPage } from './features/bible/search.js';
-import { audioPage } from './features/audio/audio.js';
 import { prayerPage } from './features/prayer/prayer.js';
 import { quizPage } from './features/quiz/quiz.js';
+import { quizRankingPage } from './features/quiz/quizRanking.js';
+import { quizAdminListPage } from './features/quiz/quizAdminList.js';
+import { quizAdminFormPage } from './features/quiz/quizAdminForm.js';
 import { profilePage } from './features/profile/profile.js';
 import { settingsPage } from './features/settings/settings.js';
 import { ministryListPage } from './features/ministry/ministryList.js';
 import { ministryDetailPage } from './features/ministry/ministryDetail.js';
 import { notFoundPage } from './features/notFound.js';
 import { favoritesPage } from './features/favorites/favorites.js';
+import { reviewPage } from './features/favorites/review.js';
 import { notesPage } from './features/favorites/notes.js';
+import { assistantPage } from './features/assistant/assistant.js';
+import { planDetailPage } from './features/plans/planDetail.js';
+import { studyCornerPage } from './features/bible/studyCorner.js';
+import { plansListPage } from './features/plans/plansList.js';
+import { diaryListPage } from './features/diary/diaryList.js';
+import { diaryThemePage } from './features/diary/diaryTheme.js';
+import { titleIndexPage } from './features/bible/titleIndex.js';
+import { titleStudyDetailPage } from './features/bible/titleStudyDetail.js';
+import { initBrowserMediaPlaybackSync } from './features/audio/browserMediaPlaybackSync.mjs';
+
+// Sincronizador global: permanece ativo mesmo quando a rota de estudo é desmontada.
+initBrowserMediaPlaybackSync();
 
 const NAV_ICONS = {
   home: icons.home,
   bible: icons.bibleNav,
+  'title-index': icons.list,
   audio: icons.audio,
   prayer: icons.prayer,
+  diary: icons.diary,
+  quiz: icons.quiz,
   profile: icons.profile,
-  favorites: '♥'
+  favorites: icons.bookmark,
+  assistant: icons.angel,
+  settings: icons.settings
 };
 
 function initSplashScreen() {
@@ -47,21 +72,6 @@ function initSplashScreen() {
   };
 
   setTimeout(hide, 1000);
-}
-
-function initBottomNavIcons() {
-  qsa('.nav-item').forEach((btn) => {
-    const key = btn.dataset.navKey;
-    const iconHost = qs('.nav-icon', btn);
-    iconHost.innerHTML = NAV_ICONS[key] || '';
-    btn.addEventListener('click', () => navigateTo(btn.dataset.route));
-  });
-}
-
-function updateBottomNav(navKey) {
-  qsa('.nav-item').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.navKey === navKey);
-  });
 }
 
 function renderHeaderActions(meta) {
@@ -96,40 +106,54 @@ function renderHeaderActions(meta) {
   host.appendChild(themeBtn);
 }
 
-function initRoutes() {
-  registerRoute('/', homePage, { title: 'Versículo do Dia', navKey: 'home', showSettings: true });
-  registerRoute('/biblia', bookListPage, { title: 'Bíblia Sagrada', navKey: 'bible', showSearch: true, showSettings: true });
+function initRoutes(updateBottomNav) {
+  registerRoute('/', homePage, { title: 'Bíblia de Estudo LS', navKey: 'home', showSearch: true });
+  registerRoute('/biblia', bookListPage, { title: 'Bíblia Sagrada', navKey: 'bible', showSearch: true });
   registerRoute('/biblia/busca', searchPage, { title: 'Buscar na Bíblia', navKey: 'bible', showBack: true });
   registerRoute('/biblia/:book', chapterGridPage, { title: 'Bíblia Sagrada', navKey: 'bible', showBack: true, showSearch: true });
   registerRoute('/biblia/:book/:chapter', verseGridPage, { title: 'Bíblia Sagrada', navKey: 'bible', showBack: true, showSearch: true });
   registerRoute('/biblia/:book/:chapter/versiculo/:verse', readerPage, { title: 'Bíblia Sagrada', navKey: 'bible', showBack: true, showSearch: true });
-  registerRoute('/audio', audioPage, { title: 'Bíblia em Áudio', navKey: 'audio', showSettings: true });
-  registerRoute('/oracao', prayerPage, { title: 'Oração Diária', navKey: 'prayer', showSettings: true });
-  registerRoute('/quiz', quizPage, { title: 'Quiz Bíblico', navKey: null, showBack: true });
+  registerRoute('/indice-titulos', titleIndexPage, { title: 'Índice de Títulos', navKey: 'title-index', showBack: true });
+  registerRoute('/indice-titulos/estudo/:book/:chapter/:verse', titleStudyDetailPage, { title: 'Estudo da Passagem', navKey: 'title-index', showBack: true });
+  registerRoute('/oracao', prayerPage, { title: 'Oração Diária', navKey: 'prayer' });
+  registerRoute('/quiz', quizPage, { title: 'Quiz Bíblico', navKey: 'quiz', showBack: true });
+  registerRoute('/quiz/ranking', quizRankingPage, { title: 'Ranking do Quiz', navKey: 'quiz', showBack: true });
+  registerRoute('/quiz/admin', quizAdminListPage, { title: 'Gerenciador do Quiz', navKey: 'quiz', showBack: true });
+  registerRoute('/quiz/admin/nova', quizAdminFormPage, { title: 'Nova pergunta', navKey: 'quiz', showBack: true });
+  registerRoute('/quiz/admin/editar/:id', quizAdminFormPage, { title: 'Editar pergunta', navKey: 'quiz', showBack: true });
   registerRoute('/ministracao', ministryListPage, { title: 'Guia de Ministração', navKey: null, showBack: true });
   registerRoute('/ministracao/:id', ministryDetailPage, { title: 'Guia de Ministração', navKey: null, showBack: true });
-  registerRoute('/perfil', profilePage, { title: 'Meu Perfil', navKey: 'profile', showSettings: true });
-  registerRoute('/favoritos', favoritesPage, { title: 'Favoritos', navKey: null, showBack: true });
-  registerRoute('/anotacoes', notesPage, { title: 'Anotações', navKey: null, showBack: true });
-  registerRoute('/configuracoes', settingsPage, { title: 'Configurações', navKey: null, showBack: true });
+  registerRoute('/planos', plansListPage, { title: 'Planos de Leitura', navKey: null, showBack: true });
+  registerRoute('/planos/:id', planDetailPage, { title: 'Plano de Leitura', navKey: null, showBack: true });
+  registerRoute('/diario', diaryListPage, { title: 'Diário de Estudo', navKey: 'diary', showBack: true });
+  registerRoute('/diario/:id', diaryThemePage, { title: 'Tema', navKey: 'diary', showBack: true });
+  registerRoute('/estudo/:book/:chapter/:verse', studyCornerPage, { title: 'Cantinho de Estudo', navKey: null, showBack: true });
+  registerRoute('/perfil', profilePage, { title: 'Meu Perfil', navKey: 'profile' });
+  registerRoute('/versiculos-lidos', readHistoryPage, { title: 'Versículos Lidos', navKey: null, showBack: true });
+  registerRoute('/favoritos', reviewPage, { title: 'Meus Marcadores', navKey: 'favorites', showBack: true });
+  registerRoute('/anotacoes', reviewPage, { title: 'Meus Marcadores', navKey: 'favorites', showBack: true });
+  registerRoute('/assistente', assistantPage, { title: 'Assistente Bíblico', navKey: 'assistant', showBack: true });
+  registerRoute('/configuracoes', settingsPage, { title: 'Configurações', navKey: 'settings', showBack: true });
   setNotFound(notFoundPage);
 
   onRouteChange((meta) => {
-    setHeaderTitle(meta.title || 'Bíblia de Estudo');
+    setHeaderTitle(meta.title || 'Bíblia de Estudo LS');
     renderHeaderActions(meta);
     updateBottomNav(meta.navKey);
   });
 }
 
-function init() {
+async function init() {
   bindHeaderTitleElement(qs('#headerTitle'));
   initSplashScreen();
-  initBottomNavIcons();
-  initRoutes();
+  initRoutes(initDock(NAV_ICONS, navigateTo));
+  await aguardarAuthInicial();
   initRouter(qs('#appContent'));
+  initDailyNotification();
+  iniciarVerificacaoDeVersao();
+  setTimeout(initOnboarding, 1200);
 
   onThemeChange(() => {
-    // Reaplica os ícones do cabeçalho (sol/lua) quando o tema muda.
     const host = qs('#headerActions');
     const themeBtn = qs('.theme-toggle', host);
     if (themeBtn) themeBtn.innerHTML = getTheme() === 'light' ? icons.moon : icons.sun;
@@ -142,41 +166,6 @@ if (document.readyState === 'loading') {
   init();
 }
 
-/* ===== MENU INFERIOR COMPACTO ===== */
-(() => {
-  const initCompactBottomMenu = () => {
-    const toggle = document.querySelector('#bottomMenuToggle');
-    const menu = document.querySelector('.bottom-nav.compact-menu');
-
-    if (!toggle || !menu) return;
-
-    toggle.addEventListener('click', (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-
-      const aberto = menu.classList.toggle('menu-open');
-
-      toggle.setAttribute('aria-expanded', String(aberto));
-      toggle.setAttribute('aria-label', aberto ? 'Fechar menu' : 'Abrir menu');
-    });
-
-    document.addEventListener('click', (event) => {
-      if (!menu.contains(event.target)) {
-        menu.classList.remove('menu-open');
-        toggle.setAttribute('aria-expanded', 'false');
-        toggle.setAttribute('aria-label', 'Abrir menu');
-      }
-    });
-  };
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initCompactBottomMenu);
-  } else {
-    initCompactBottomMenu();
-  }
-})();
-
-/* ===== CONTROLES DA BÍBLIA SOMENTE COM ÍCONES ===== */
 (() => {
 
     const NOMES_AUDIO = ['Iniciar', 'Pausar', 'Continuar', 'Parar'];
@@ -204,20 +193,12 @@ if (document.readyState === 'loading') {
 
             botao.classList.add('biblia-audio-icon-only');
 
-            /*
-             * Remove somente nós de texto.
-             * SVG/IMG/i permanecem intactos.
-             */
             [...botao.childNodes].forEach(node => {
                 if (node.nodeType === Node.TEXT_NODE) {
                     node.remove();
                 }
             });
 
-            /*
-             * Remove elementos que contenham apenas
-             * o texto do botão.
-             */
             [...botao.querySelectorAll('span, strong, b, label')].forEach(el => {
 
                 const possuiIcone = el.querySelector('svg, img, i');
@@ -227,9 +208,6 @@ if (document.readyState === 'loading') {
                 }
             });
 
-            /*
-             * Somente ícone.
-             */
             botao.style.width = '54px';
             botao.style.minWidth = '54px';
             botao.style.height = '50px';
@@ -255,9 +233,6 @@ if (document.readyState === 'loading') {
             }
         });
 
-        /*
-         * Agrupa os controles horizontalmente.
-         */
         const primeiro = botoes[0];
 
         if (primeiro && primeiro.parentElement) {
@@ -275,9 +250,6 @@ if (document.readyState === 'loading') {
         }
     }
 
-    /*
-     * CSS definitivo.
-     */
     const estilo = document.createElement('style');
 
     estilo.textContent = `
@@ -319,15 +291,8 @@ if (document.readyState === 'loading') {
 
     document.head.appendChild(estilo);
 
-    /*
-     * Executa agora.
-     */
     compactarBotoesAudio();
 
-    /*
-     * Observa a tela porque os controles da Bíblia
-     * são criados dinamicamente.
-     */
     const observador = new MutationObserver(() => {
         compactarBotoesAudio();
     });
@@ -337,10 +302,6 @@ if (document.readyState === 'loading') {
         subtree: true
     });
 
-    /*
-     * Segunda proteção para mudanças de estado:
-     * Iniciar -> Pausar -> Continuar -> Parar.
-     */
     setInterval(compactarBotoesAudio, 500);
 
 })();

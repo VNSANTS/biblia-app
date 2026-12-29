@@ -1,8 +1,8 @@
 // Registro das versões da Bíblia que o app pode exibir.
 //
-// Cada versão usa www/data/bible/<id>/, com index.json e arquivos
-// numerados por livro. O catálogo é mantido sincronizado com
-// www/data/bibleVersions.js.
+// Cada versão tem seus dados em www/data/bible/<id>/, com um index.json
+// (metadados leves de todos os 66 livros) e um arquivo <bookIndex>.json
+// por livro (carregado sob demanda) — veja js/data-access/bibleRepository.js.
 //
 // Sobre as versões escolhidas: no Brasil, a maioria das traduções bíblicas
 // modernas mais conhecidas (NVI, ARA, NTLH, Almeida Século 21 etc.) é
@@ -10,7 +10,7 @@
 // redistribuir o texto completo sem licença não é apropriado. As versões
 // abaixo foram escolhidas por terem uso livre confirmado:
 // - ACF: versão padrão já usada no app desde o protótipo original.
-// - ALM1911 (Almeida 1911): texto local incluído em www/data/bible/alm1911.
+// - ALM1911 (Almeida 1911): texto local incluído em bible/alm1911.
 // - BLIVRE (Bíblia Livre): tradução moderna sob licença Creative Commons
 //   Atribuição (uso livre, inclusive comercial, com menção da fonte).
 export const BIBLE_VERSIONS = [

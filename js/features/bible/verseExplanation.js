@@ -5,6 +5,12 @@ import { icons } from '../../components/icons.js';
 import { getVerseCommentary } from '../../../data/verseCommentary.js';
 import { openExternalExplanation } from '../../utils/externalExplain.js';
 import { favoritesRepository } from '../../data-access/favoritesRepository.js';
+import { highlightRepository, HIGHLIGHT_COLORS } from '../../data-access/highlightRepository.js';
+import { navigateTo } from '../../router.js';
+import { supabase } from '../../supabaseClient.js';
+import { usuarioAtual } from '../../supabaseAuth.js';
+import { BIBLE_VERSIONS } from '../../../data/bibleVersions.js';
+import { getVerseFromVersion } from '../../data-access/bibleRepository.js';
 
 let overlayEl = null;
 
@@ -24,11 +30,32 @@ function sectionHtml(icon, title, text) {
   `;
 }
 
+function escaparHtml(texto) {
+  return String(texto)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+// Formatação simples: parágrafos e **negrito**, sem depender do
+// parser de markdown do Assistente (mantém este arquivo independente).
+function formatarRespostaIa(texto) {
+  return String(texto || '')
+    .split(/\r?\n/)
+    .filter((linha) => linha.trim().length > 0)
+    .map((linha) => {
+      const escapada = escaparHtml(linha.trim())
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+      return `<p>${escapada}</p>`;
+    })
+    .join('');
+}
+
 /**
  * Mostra o painel de explicação para um versículo.
  * @param {{ bookIndex: number, bookName: string, chapterIndex: number, verseIndex: number, verseText: string }} info
  */
-export function showVerseExplanation({ bookIndex, bookName, chapterIndex, verseIndex, verseText }) {
+export function showVerseExplanation({ bookIndex, bookName, chapterIndex, verseIndex, verseText, onHighlightChange }) {
   removePanel();
 
   const commentary = getVerseCommentary(bookIndex, chapterIndex, verseIndex);
@@ -114,9 +141,12 @@ export function showVerseExplanation({ bookIndex, bookName, chapterIndex, verseI
     `
     : `
       <div class="verse-explain-fallback">
-        <p>Ainda não temos uma explicação detalhada preparada para este versículo específico.</p>
-        <p>Este app não tem um serviço de IA por trás (é 100% local, sem servidor), então não dá para gerar uma explicação nova sob demanda — mas você pode buscar comentários bíblicos confiáveis sobre este trecho.</p>
-        <button type="button" id="btnExternalExplain">${icons.explain} Buscar comentário bíblico</button>
+        <p>Ainda não temos uma explicação curada para este versículo específico.</p>
+        <button type="button" id="btnAiExplain" class="btn-primary">
+          <span class="ministry-ai-icon">${icons.angel}</span> Pedir explicação ao Assistente
+        </button>
+        <div class="verse-explain-ai-result" id="aiExplainResult" hidden></div>
+        <button type="button" id="btnExternalExplain">${icons.explain} Buscar comentário bíblico externo</button>
       </div>
     `;
 
@@ -126,6 +156,15 @@ export function showVerseExplanation({ bookIndex, bookName, chapterIndex, verseI
       <button class="verse-explain-close" id="btnCloseExplain" aria-label="Fechar">${icons.close}</button>
       <div class="verse-explain-ref">📖 ${ref}</div>
       <blockquote class="verse-explain-text">"${verseText}"</blockquote>
+
+      <button type="button" id="btnCompareVersions" class="btn-primary" style="margin-bottom:16px;">📖 Comparar nas ${BIBLE_VERSIONS.filter((v) => v.available !== false).length} versões</button>
+      <div id="compareVersionsResult" hidden></div>
+      <button type="button" id="btnOpenStudyCorner" style="margin-bottom:16px;">🧭 Abrir no Cantinho de Estudo</button>
+      <div class="highlight-picker">
+        <span class="highlight-label">Grifar:</span>
+${HIGHLIGHT_COLORS.map((c) => `<button type="button" class="highlight-dot" data-color="${c.id}" title="${c.label}" style="background:${c.hex}"></button>`).join("")}
+        <button type="button" class="highlight-dot highlight-dot--none" id="btnRemoveHighlight" title="Remover grifo">✕</button>
+      </div>
 
       ${verseActions}
 
@@ -139,6 +178,59 @@ export function showVerseExplanation({ bookIndex, bookName, chapterIndex, verseI
     if (e.target === overlayEl) removePanel(); // toca fora do painel fecha
   });
   overlayEl.querySelector('#btnCloseExplain').addEventListener('click', removePanel);
+  overlayEl.querySelector('#btnOpenStudyCorner').addEventListener('click', () => {
+    removePanel();
+    navigateTo('/estudo/' + bookIndex + '/' + chapterIndex + '/' + verseIndex);
+  });
+
+  // ===== COMPARAR VERSÕES =====
+
+  const compareBtn = overlayEl.querySelector('#btnCompareVersions');
+  const compareResult = overlayEl.querySelector('#compareVersionsResult');
+
+  if (compareBtn) {
+    compareBtn.addEventListener('click', async () => {
+      compareBtn.disabled = true;
+      compareBtn.textContent = 'Carregando...';
+      compareResult.hidden = false;
+      compareResult.innerHTML = '<p>Buscando o versículo nas outras versões...</p>';
+
+      try {
+        const textos = await Promise.all(
+          BIBLE_VERSIONS.filter((v) => v.available !== false).map(async (v) => {
+            try {
+              const texto = await getVerseFromVersion(v.id, bookIndex, chapterIndex, verseIndex);
+              return { label: v.label, texto };
+            } catch (_e) {
+              return { label: v.label, texto: null };
+            }
+          })
+        );
+
+        compareResult.innerHTML = textos
+          .map(({ label, texto }) => sectionHtml('📖', label, texto ? escaparHtml(texto) : 'Não disponível nesta versão.'))
+          .join('');
+      } catch (_e) {
+        compareResult.innerHTML = '<p>Não foi possível comparar as versões agora.</p>';
+      } finally {
+        compareBtn.remove();
+      }
+    });
+  }
+
+  overlayEl.querySelectorAll('.highlight-dot[data-color]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      highlightRepository.set(bookIndex, chapterIndex, verseIndex, btn.dataset.color);
+      if (onHighlightChange) onHighlightChange(btn.dataset.color);
+    });
+  });
+  const removeHighlightBtn = overlayEl.querySelector('#btnRemoveHighlight');
+  if (removeHighlightBtn) {
+    removeHighlightBtn.addEventListener('click', () => {
+      highlightRepository.remove(bookIndex, chapterIndex, verseIndex);
+      if (onHighlightChange) onHighlightChange(null);
+    });
+  }
 
   // ===== FAVORITOS =====
 
@@ -202,9 +294,50 @@ export function showVerseExplanation({ bookIndex, bookName, chapterIndex, verseI
   });
 
 
+  // ===== EXPLICAÇÃO EXTERNA (busca fora do app) =====
+
   const externalBtn = overlayEl.querySelector('#btnExternalExplain');
   if (externalBtn) {
     externalBtn.addEventListener('click', () => openExternalExplanation(`${verseText} (${ref})`));
+  }
+
+  // ===== EXPLICAÇÃO PELO ASSISTENTE BÍBLICO (IA) =====
+
+  const aiBtn = overlayEl.querySelector('#btnAiExplain');
+  const aiResultEl = overlayEl.querySelector('#aiExplainResult');
+
+  if (aiBtn) {
+    aiBtn.addEventListener('click', async () => {
+      aiBtn.disabled = true;
+      const textoOriginalBtn = aiBtn.textContent;
+      aiBtn.textContent = 'Consultando...';
+      aiResultEl.hidden = false;
+      aiResultEl.innerHTML = '<p>Consultando o Assistente Bíblico...</p>';
+
+      try {
+        const { data, error } = await supabase.functions.invoke(
+          'assistente-biblico',
+          {
+            body: {
+              mensagem: `Explique o versículo ${ref}, que diz: "${verseText}". Traga o contexto histórico, o significado principal e uma aplicação prática para a vida hoje.`,
+              tipo: 'versiculo',
+              chave: `${bookIndex}-${chapterIndex}-${verseIndex}`,
+            },
+          }
+        );
+
+        if (error || !data?.sucesso || !data?.mensagem) {
+          throw new Error(data?.erro || error?.message || 'Sem resposta.');
+        }
+
+        aiResultEl.innerHTML = formatarRespostaIa(data.mensagem);
+      } catch (err) {
+        aiResultEl.innerHTML = '<p>Não foi possível obter a explicação agora. Tente novamente.</p>';
+      } finally {
+        aiBtn.disabled = false;
+        aiBtn.textContent = textoOriginalBtn;
+      }
+    });
   }
 }
 

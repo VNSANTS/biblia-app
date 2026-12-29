@@ -1,6 +1,10 @@
+import { supabase } from '../../supabaseClient.js';
+import { toast } from '../../utils/toast.js';
 import { icons } from '../../components/icons.js';
 import { favoritesRepository } from '../../data-access/favoritesRepository.js';
 import { progressRepository } from '../../data-access/progressRepository.js';
+import { highlightRepository } from '../../data-access/highlightRepository.js';
+import { planProgressRepository } from '../../data-access/planProgressRepository.js';
 import { navigateTo } from '../../router.js';
 import { statsRepository } from '../../data-access/statsRepository.js';
 
@@ -8,12 +12,13 @@ import {
   criarConta,
   entrar,
   entrarComGoogle,
+  observarEstadoOAuthGoogle,
   sair,
+  excluirContaAtual,
   observarUsuario,
-  contasLembradas
-} from '../../firebase/auth.js';
-
-import { auth } from '../../firebase/firebaseConfig.js';
+  contasLembradas,
+  usuarioAtual
+} from '../../supabaseAuth.js';
 
 const BADGES = [
   { icon: icons.badgeFirst, name: 'Primeira Leitura', unlocked: true },
@@ -21,10 +26,11 @@ const BADGES = [
   { icon: icons.prayer, name: 'Guerreiro de Oração', unlocked: true },
   { icon: icons.badgeDouble, name: 'Estudioso da Bíblia', unlocked: false },
   { icon: icons.badgeQuiz, name: 'Mestre do Quiz', unlocked: false },
-  { icon: icons.badgeFull, name: 'Bíblia Completa', unlocked: false },
+  { icon: icons.bibleNav, name: 'Bíblia Completa', unlocked: false },
 ];
 
 let currentContainer = null;
+let authModalOAuthUnsubscribe = null;
 
 function escapeHtml(value) {
   return String(value ?? '')
@@ -42,13 +48,13 @@ function accountTemplate(user = null) {
     return `
       <div class="section-title">Minha Conta</div>
 
-      <div class="menu-item" style="margin-bottom:16px;">
-        <div class="menu-icon">👤</div>
+      <div class="menu-item profile-account-summary" style="margin-bottom:16px;">
+        <div class="menu-icon" aria-hidden="true">${icons.profile}</div>
         <div class="menu-title">
           ${escapeHtml(user.email || 'Usuário')}
         </div>
         <div class="menu-desc">
-          Conta sincronizada com a nuvem
+          Sessão salva neste aparelho
         </div>
       </div>
 
@@ -104,8 +110,8 @@ function accountTemplate(user = null) {
   return `
     <div class="section-title">Minha Conta</div>
 
-    <div class="menu-item" style="margin-bottom:16px;">
-      <div class="menu-icon">👤</div>
+    <div class="menu-item profile-account-summary" style="margin-bottom:16px;">
+      <div class="menu-icon" aria-hidden="true">${icons.profile}</div>
       <div class="menu-title">Sincronize seus dados</div>
       <div class="menu-desc">
         Entre ou crie uma conta para sincronizar
@@ -147,6 +153,9 @@ function accountTemplate(user = null) {
                   border-radius:8px;
                   cursor:pointer;
                   background:transparent;
+                  color:var(--text-primary);
+                  font-family:inherit;
+                  font-size:inherit;
                 "
               >
                 👤 ${escapeHtml(email)}
@@ -163,6 +172,9 @@ function accountTemplate(user = null) {
                 background:transparent;
                 cursor:pointer;
                 text-align:left;
+                color:var(--text-primary);
+                font-family:inherit;
+                font-size:inherit;
               "
             >
               ➕ Adicionar outra conta
@@ -205,33 +217,75 @@ function template(user = null) {
   const notesCount =
     favoritesRepository.getNotes().length;
 
-  const readVersesCount =
-    statsRepository.getReadVersesCount();
+  const statsState = statsRepository.getStatsState();
+  const stats = statsState.stats;
 
-  const audioVersesCount =
-    statsRepository.getAudioVersesCount();
+  const readVersesCount = statsState.ok ? stats.readVerses.length : null;
+  const audioVersesCount = statsState.ok ? stats.audioVerses.length : null;
+  const prayerCount = statsState.ok ? stats.prayerCount : null;
+  const bestStreakCount = statsState.ok ? stats.bestStreak : null;
+  const perfectQuizCount = statsState.ok ? stats.perfectQuizCount : null;
 
-  const prayerCount =
-    statsRepository.getPrayerCount();
+  const readVersesDisplay = statsState.ok ? readVersesCount : '—';
+  const audioVersesDisplay = statsState.ok ? audioVersesCount : '—';
+  const prayerCountDisplay = statsState.ok ? prayerCount : '—';
+  const streakDisplay = statsState.ok ? statsState.streak : '—';
+  const bestStreakDisplay = statsState.ok ? bestStreakCount : '—';
 
-  const badgesHtml = BADGES.map(
-    (b) => `
-      <div class="badge-item ${b.unlocked ? 'unlocked' : ''}">
-        <div class="badge-icon">${b.icon}</div>
-        <div class="badge-name">${b.name}</div>
-      </div>
-    `
-  ).join('');
+  const badgesComputados = statsState.ok ? [
+    { icon: icons.badgeFirst, name: 'Primeira Leitura', unlocked: readVersesCount >= 1 },
+    { icon: icons.badgeStreak, name: '7 Dias Seguidos', unlocked: bestStreakCount >= 7 },
+    { icon: icons.prayer, name: 'Guerreiro de Oração', unlocked: prayerCount >= 5 },
+    { icon: icons.badgeDouble, name: 'Estudioso da Bíblia', unlocked: readVersesCount >= 50 },
+    { icon: icons.badgeQuiz, name: 'Mestre do Quiz', unlocked: perfectQuizCount >= 1 },
+    { icon: icons.bibleNav, name: 'Bíblia Completa', unlocked: readVersesCount >= 31100 },
+  ] : [];
+
+  const badgesHtml = statsState.ok
+    ? badgesComputados.map(
+        (b) => `
+          <div class="badge-item ${b.unlocked ? 'unlocked' : ''}">
+            <div class="badge-icon">${b.icon}</div>
+            <div class="badge-name">${b.name}</div>
+          </div>
+        `
+      ).join('')
+    : '<p style="grid-column:1/-1;text-align:center;">Conquistas temporariamente indisponíveis.</p>';
+
+  const weekActivity = statsState.ok ? statsRepository.getWeekActivity() : [];
+  const weekActivityHtml = statsState.ok
+    ? weekActivity.map(
+        (d) => `
+          <div class="week-day ${d.active ? 'active' : ''}">
+            <span class="week-day-label">${d.label}</span>
+            <span class="week-day-dot"></span>
+          </div>
+        `
+      ).join('')
+    : '<p style="text-align:center;">Atividade semanal temporariamente indisponível.</p>';
 
   return `
     ${accountTemplate(user)}
 
     <div class="streak-banner">
-      <div class="streak-flame">${icons.bible}</div>
+      <div class="streak-flame">${icons.bibleNav}</div>
       <div class="streak-info">
-        <h4>Sequência de leitura de 7 dias</h4>
-        <p>Melhor: 14 dias</p>
+        <h4>Sequência de leitura de ${streakDisplay} dias</h4>
+        <p>Melhor: ${bestStreakDisplay} dias</p>
       </div>
+    </div>
+
+    <div class="streak-banner" id="perfilUsoAssistente" role="button" style="cursor:pointer;">
+      <div class="streak-flame">${icons.angel}</div>
+      <div class="streak-info">
+        <h4>Assistente Bíblico</h4>
+        <p data-uso-texto>Consultando...</p>
+      </div>
+    </div>
+
+    <div class="section-title">Sua Semana</div>
+    <div class="week-strip">
+      ${weekActivityHtml}
     </div>
 
     <div class="section-title">Insígnias de Fé</div>
@@ -249,19 +303,9 @@ function template(user = null) {
         class="menu-item profile-action-item"
         id="btnProfileBible"
       >
-        <div class="menu-icon">${icons.bible}</div>
-        <div class="menu-title">${readVersesCount}</div>
+        <div class="menu-icon">${icons.bibleNav}</div>
+        <div class="menu-title">${readVersesDisplay}</div>
         <div class="menu-desc">Versículos lidos</div>
-      </button>
-
-      <button
-        type="button"
-        class="menu-item profile-action-item"
-        id="btnProfileAudio"
-      >
-        <div class="menu-icon">${icons.audio}</div>
-        <div class="menu-title">${audioVersesCount}</div>
-        <div class="menu-desc">Áudio ouvido</div>
       </button>
 
       <button
@@ -270,31 +314,21 @@ function template(user = null) {
         id="btnProfilePrayer"
       >
         <div class="menu-icon">${icons.prayer}</div>
-        <div class="menu-title">${prayerCount}</div>
+        <div class="menu-title">${prayerCountDisplay}</div>
         <div class="menu-desc">Orações feitas</div>
       </button>
 
       <button
         type="button"
         class="menu-item profile-action-item"
-        id="btnProfileFavorites"
+        id="btnProfileMarcadores"
       >
-        <div class="menu-icon">♥</div>
+        <div class="menu-icon">${icons.bookmark}</div>
         <div class="menu-title">${favoritesCount}</div>
-        <div class="menu-desc">Favoritos</div>
+        <div class="menu-desc">Meus Marcadores</div>
       </button>
 
-      <button
-        type="button"
-        class="menu-item profile-action-item"
-        id="btnProfileNotes"
-      >
-        <div class="menu-icon">📝</div>
-        <div class="menu-title">${notesCount}</div>
-        <div class="menu-desc">Anotações</div>
-      </button>
-
-    </div>
+      </div>
   `;
 }
 
@@ -310,7 +344,13 @@ function createAuthModal({
     'bibliaAuthModal'
   );
 
-  if (old) old.remove();
+  if (old) {
+    if (authModalOAuthUnsubscribe) {
+      authModalOAuthUnsubscribe();
+      authModalOAuthUnsubscribe = null;
+    }
+    old.remove();
+  }
 
   const isCreate = mode === 'create';
 
@@ -442,68 +482,108 @@ function createAuthModal({
         <div
           style="
             display:flex;
-            gap:10px;
+            flex-direction:column;
+            gap:14px;
             margin-top:20px;
           "
         >
-        <div
-          style="
-            margin-top:18px;
-            padding-top:16px;
-            border-top:1px solid rgba(127,127,127,.2);
-          "
-        >
-          <button
-            type="button"
-            id="btnGoogleLogin"
+          <div
             style="
-              width:100%;
-              padding:12px;
-              border:1px solid rgba(127,127,127,.4);
-              border-radius:10px;
-              cursor:pointer;
-              font-weight:600;
-              background:var(--bg,#fff);
-              color:inherit;
+              padding-top:16px;
+              border-top:1px solid rgba(127,127,127,.2);
+            "
+          >
+            <div
+              style="
+                margin-bottom:12px;
+                text-align:center;
+                font-size:14px;
+                opacity:.8;
+              "
+            >
+              ${
+                isCreate
+                  ? 'Já tem uma conta?'
+                  : 'Ainda não tem uma conta?'
+              }
+              <button
+                type="button"
+                id="btnAuthSwitchMode"
+                style="
+                  border:none;
+                  background:transparent;
+                  padding:4px;
+                  cursor:pointer;
+                  font-weight:700;
+                  color:inherit;
+                "
+              >
+                ${isCreate ? 'Entrar' : 'Criar conta'}
+              </button>
+            </div>
+
+            <button
+              type="button"
+              id="btnGoogleLogin"
+              style="
+                width:100%;
+                box-sizing:border-box;
+                padding:12px;
+                border:1px solid rgba(127,127,127,.4);
+                border-radius:10px;
+                cursor:pointer;
+                font-weight:600;
+                background:var(--bg,#fff);
+                color:inherit;
+                display:flex;
+                align-items:center;
+                justify-content:center;
+                gap:10px;
+              "
+            >
+              <img src="./assets/icons/google.svg" width="18" height="18" alt="Google">
+              Continuar com Google
+            </button>
+          </div>
+
+          <div
+            style="
               display:flex;
-              align-items:center;
-              justify-content:center;
               gap:10px;
+              width:100%;
             "
           >
-            <img src="./assets/icons/google.svg" width="18" height="18" alt="Google" style="vertical-align:middle;margin-right:8px;">
-            Continuar com Google
-          </button>
-        </div>
+            <button
+              type="button"
+              id="btnAuthCancel"
+              style="
+                flex:1;
+                min-width:0;
+                padding:12px;
+                border:none;
+                border-radius:10px;
+                cursor:pointer;
+              "
+            >
+              Cancelar
+            </button>
 
-          <button
-            type="button"
-            id="btnAuthCancel"
-            style="
-              flex:1;
-              padding:12px;
-              border:none;
-              border-radius:10px;
-              cursor:pointer;
-            "
-          >
-            Cancelar
-          </button>
-
-          <button
-            type="button"
-            id="btnAuthSubmit"
-            style="
-              flex:1;
-              padding:12px;
-              border:none;
-              border-radius:10px;
-              cursor:pointer;
-              font-weight:600;
-            "
-          >
-            ${isCreate ? 'Criar conta' : 'Entrar'}
-          </button>
+            <button
+              type="button"
+              id="btnAuthSubmit"
+              style="
+                flex:1;
+                min-width:0;
+                padding:12px;
+                border:none;
+                border-radius:10px;
+                cursor:pointer;
+                font-weight:600;
+              "
+            >
+              ${isCreate ? 'Criar conta' : 'Entrar'}
+            </button>
+          </div>
         </div>
 
       </div>
@@ -511,6 +591,14 @@ function createAuthModal({
   `;
 
   document.body.appendChild(modal);
+
+  const closeAuthModal = () => {
+    if (authModalOAuthUnsubscribe) {
+      authModalOAuthUnsubscribe();
+      authModalOAuthUnsubscribe = null;
+    }
+    modal.remove();
+  };
 
   const emailInput =
     modal.querySelector('#bibliaAuthEmail');
@@ -521,17 +609,75 @@ function createAuthModal({
   const togglePassword =
     modal.querySelector('#btnTogglePassword');
 
+  const switchMode =
+    modal.querySelector('#btnAuthSwitchMode');
   const submit =
     modal.querySelector('#btnAuthSubmit');
 
   const cancel =
     modal.querySelector('#btnAuthCancel');
 
+  if (switchMode) {
+    switchMode.addEventListener(
+      'click',
+      () => {
+        const nextMode = isCreate
+          ? 'login'
+          : 'create';
+
+        const currentEmail =
+          emailInput.value.trim();
+
+        closeAuthModal();
+
+        createAuthModal({
+          mode: nextMode,
+          email: currentEmail
+        });
+      }
+    );
+  }
+
+
   const googleLogin =
     modal.querySelector('#btnGoogleLogin');
 
   const errorBox =
     modal.querySelector('#bibliaAuthError');
+
+  authModalOAuthUnsubscribe = observarEstadoOAuthGoogle((state) => {
+    if (!modal.isConnected) {
+      if (authModalOAuthUnsubscribe) {
+        authModalOAuthUnsubscribe();
+        authModalOAuthUnsubscribe = null;
+      }
+      return;
+    }
+
+    if (state.status === 'processing') {
+      googleLogin.disabled = true;
+      googleLogin.textContent = 'Finalizando login...';
+      return;
+    }
+
+    if (state.status === 'authenticated') {
+      closeAuthModal();
+      renderCurrentUser();
+      showMessage('Login com Google realizado com sucesso.');
+      return;
+    }
+
+    if (state.status === 'cancelled' || state.status === 'error') {
+      googleLogin.disabled = false;
+      googleLogin.innerHTML =
+        '<img src="./assets/icons/google.svg" width="18" height="18" alt="Google" style="vertical-align:middle;margin-right:8px;"> Continuar com Google';
+
+      errorBox.textContent = state.status === 'cancelled'
+        ? 'Login com Google cancelado. Você pode tentar novamente.'
+        : 'Não foi possível concluir o login com Google. Tente novamente.';
+      errorBox.style.display = 'block';
+    }
+  });
 
   togglePassword.addEventListener(
     'click',
@@ -562,9 +708,13 @@ function createAuthModal({
       errorBox.style.display = 'none';
 
       try {
-        await entrarComGoogle();
+        const usuario = await entrarComGoogle();
 
-        modal.remove();
+        // No navegador, null significa que o redirecionamento OAuth foi iniciado.
+        // Não anunciar sucesso nem fechar o modal antes do retorno do Google.
+        if (!usuario) return;
+
+        closeAuthModal();
         renderCurrentUser();
 
         showMessage(
@@ -572,7 +722,7 @@ function createAuthModal({
         );
       } catch (error) {
         console.error(
-          '[Firebase Auth Google]',
+          '[Supabase Auth Google]',
           error
         );
 
@@ -602,16 +752,6 @@ function createAuthModal({
         ) {
           message =
             'Este e-mail já possui uma conta usando outro método de login.';
-        } else if (
-          error.code === 'auth/unauthorized-domain'
-        ) {
-          message =
-            'Este endereço do aplicativo ainda não está autorizado no Firebase.';
-        } else if (
-          error.code === 'auth/operation-not-allowed'
-        ) {
-          message =
-            'O login com Google ainda não está habilitado no Firebase.';
         }
 
         errorBox.textContent = message;
@@ -622,7 +762,7 @@ function createAuthModal({
 
   cancel.addEventListener(
     'click',
-    () => modal.remove()
+    () => closeAuthModal()
   );
 
   submit.addEventListener(
@@ -671,7 +811,7 @@ function createAuthModal({
           );
         }
 
-        modal.remove();
+        closeAuthModal();
 
         renderCurrentUser();
 
@@ -683,7 +823,7 @@ function createAuthModal({
 
       } catch (error) {
         console.error(
-          '[Firebase Auth]',
+          '[Supabase Auth]',
           error
         );
 
@@ -693,34 +833,54 @@ function createAuthModal({
             ? 'Criar conta'
             : 'Entrar';
 
+        const errorCode =
+          String(error?.code || '').toLowerCase();
+
+        const errorMessage =
+          String(error?.message || '').trim();
+
+        const errorText =
+          errorMessage.toLowerCase();
+
         let message =
           'Não foi possível concluir a operação.';
 
         if (
-          error.code ===
-          'auth/invalid-credential'
+          errorCode === 'invalid_credentials' ||
+          errorText.includes('invalid login credentials')
         ) {
           message =
             'E-mail ou senha incorretos.';
         } else if (
-          error.code ===
-          'auth/invalid-email'
+          errorCode === 'invalid_email' ||
+          errorText.includes('invalid email')
         ) {
           message =
             'Digite um e-mail válido.';
         } else if (
-          error.code ===
-          'auth/email-already-in-use'
-        ) {
-          message =
-            'Este e-mail já possui uma conta.';
-        } else if (
-          error.code ===
-          'auth/weak-password'
+          errorCode === 'weak_password' ||
+          errorText.includes('password should be at least')
         ) {
           message =
             'A senha precisa ter pelo menos 6 caracteres.';
+        } else if (
+          errorCode === 'user_already_exists' ||
+          errorText.includes('already registered')
+        ) {
+          message =
+            'Este e-mail já possui uma conta.';
+        } else if (errorMessage) {
+          message = errorMessage;
         }
+
+        console.error(
+          '[Supabase Auth] Detalhes do erro:',
+          {
+            code: error?.code || null,
+            status: error?.status || null,
+            message: error?.message || null
+          }
+        );
 
         errorBox.textContent = message;
         errorBox.style.display = 'block';
@@ -794,7 +954,7 @@ function bindAccountEvents(container) {
           contasLembradas();
 
         const currentEmail =
-          auth.currentUser?.email
+          usuarioAtual()?.email
             ?.trim()
             .toLowerCase();
 
@@ -988,7 +1148,7 @@ function bindAccountEvents(container) {
 
         } catch (error) {
           console.error(
-            '[Firebase Auth] Erro ao sair:',
+            '[Supabase Auth] Erro ao sair:',
             error
           );
 
@@ -1001,11 +1161,41 @@ function bindAccountEvents(container) {
   }
 }
 
+async function carregarUsoAssistente(container) {
+  const card = container.querySelector('#perfilUsoAssistente');
+  if (!card) return;
+  const texto = card.querySelector('[data-uso-texto]');
+  card.addEventListener('click', () => navigateTo('/assistente'));
+  const ativo = () => container.isConnected && currentContainer === container;
+  try {
+    const { data: sess } = await supabase.auth.getSession();
+    if (!ativo()) return;
+    if (!sess?.session) {
+      texto.textContent = 'Entre na sua conta para usar o Assistente.';
+      return;
+    }
+    const { data, error } = await supabase.functions.invoke('assistente-biblico', {
+      body: { consultarUso: true },
+    });
+    if (!ativo()) return;
+    if (error || !data?.sucesso) {
+      texto.textContent = 'Toque para abrir o Assistente.';
+      return;
+    }
+    texto.textContent =
+      data.restantes > 0
+        ? `Restam ${data.restantes} de ${data.limite} perguntas hoje`
+        : `Você usou as ${data.limite} perguntas de hoje. Volta à meia-noite.`;
+  } catch (_e) {
+    texto.textContent = 'Toque para abrir o Assistente.';
+  }
+}
+
 function renderCurrentUser() {
   if (!currentContainer) return;
 
   currentContainer.innerHTML =
-    template(auth.currentUser);
+    template(usuarioAtual());
 
   bindAccountEvents(
     currentContainer
@@ -1016,7 +1206,50 @@ function renderCurrentUser() {
   );
 }
 
+function montarExclusaoDeConta(container) {
+  if (!usuarioAtual() || container.querySelector('#btnExcluirConta')) return;
+
+  const bloco = document.createElement('div');
+  bloco.style.cssText = 'margin:28px 0 110px;text-align:center;';
+
+  const botao = document.createElement('button');
+  botao.type = 'button';
+  botao.id = 'btnExcluirConta';
+  botao.textContent = 'Excluir minha conta';
+  botao.style.cssText = 'background:transparent;border:0;color:var(--danger);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer;padding:8px;';
+
+  const aviso = document.createElement('p');
+  aviso.style.cssText = 'margin:8px 0 0;font-size:13px;opacity:.8;';
+
+  botao.addEventListener('click', async () => {
+    const pergunta = 'Excluir sua conta apaga para sempre seus favoritos, anotações, grifos, planos de leitura, progresso e o contador do Assistente. Não dá para desfazer.\n\nA sequência de leitura e as configurações deste aparelho continuam.\n\nPara confirmar, digite EXCLUIR:';
+    const resposta = window.prompt(pergunta);
+    if (resposta === null) return;
+    if (resposta.trim() !== 'EXCLUIR') {
+      aviso.textContent = 'O texto digitado não foi EXCLUIR. Nada foi apagado.';
+      return;
+    }
+    botao.disabled = true;
+    aviso.textContent = 'Excluindo...';
+    try {
+      await excluirContaAtual();
+      renderCurrentUser();
+      window.alert('Sua conta foi excluída.');
+    } catch (err) {
+      console.error('[Excluir conta] Erro:', err);
+      aviso.textContent = err && err.message ? err.message : 'Não foi possível excluir a conta.';
+      botao.disabled = false;
+    }
+  });
+
+  bloco.appendChild(botao);
+  bloco.appendChild(aviso);
+  container.appendChild(bloco);
+}
+
 function bindNavigationEvents(container) {
+  carregarUsoAssistente(container);
+  montarExclusaoDeConta(container);
 
   const bibleBtn =
     container.querySelector(
@@ -1026,23 +1259,11 @@ function bindNavigationEvents(container) {
   if (bibleBtn) {
     bibleBtn.addEventListener(
       'click',
-      () => navigateTo('/biblia')
+      () => navigateTo('/versiculos-lidos')
     );
   }
 
-  const audioBtn =
-    container.querySelector(
-      '#btnProfileAudio'
-    );
-
-  if (audioBtn) {
-    audioBtn.addEventListener(
-      'click',
-      () => navigateTo('/audio')
-    );
-  }
-
-  const prayerBtn =
+const prayerBtn =
     container.querySelector(
       '#btnProfilePrayer'
     );
@@ -1054,29 +1275,18 @@ function bindNavigationEvents(container) {
     );
   }
 
-  const favoritesBtn =
+  const marcadoresBtn =
     container.querySelector(
-      '#btnProfileFavorites'
+      '#btnProfileMarcadores'
     );
 
-  if (favoritesBtn) {
-    favoritesBtn.addEventListener(
+  if (marcadoresBtn) {
+    marcadoresBtn.addEventListener(
       'click',
       () => navigateTo('/favoritos')
     );
   }
 
-  const notesBtn =
-    container.querySelector(
-      '#btnProfileNotes'
-    );
-
-  if (notesBtn) {
-    notesBtn.addEventListener(
-      'click',
-      () => navigateTo('/anotacoes')
-    );
-  }
 }
 
 export const profilePage = {
@@ -1085,47 +1295,99 @@ export const profilePage = {
     currentContainer = container;
 
     container.innerHTML =
-      template(auth.currentUser);
+      template(usuarioAtual());
 
     bindAccountEvents(container);
     bindNavigationEvents(container);
+
+    // Ao sair do Perfil, solta o container para que redesenhos tardios
+    // (sincronização após login) não escrevam por cima de outra tela.
+    return () => {
+      currentContainer = null;
+    };
+
   }
 };
 
-observarUsuario(async (user) => {
+const sincronizacoesEmAndamento = new Set();
 
-  if (user) {
+async function sincronizarDadosDaConta(user) {
+  if (!user?.id || sincronizacoesEmAndamento.has(user.id)) {
+    return;
+  }
+
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    console.log('[Cloud Sync] Sem internet. Sincronização adiada.');
+    return;
+  }
+
+  const userId = user.id;
+  sincronizacoesEmAndamento.add(userId);
+
+  try {
+    // Favoritos: o retorno atual não confirma o envio remoto.
     try {
-      await favoritesRepository.syncWithCloud();
+      const resultado = await favoritesRepository.syncWithCloud(user);
 
-      console.log(
-        '[Firebase Sync] Favoritos sincronizados após login.'
-      );
-
-      await progressRepository.syncWithCloud();
-
-      console.log(
-        '[Firebase Sync] Progresso de leitura sincronizado após login.'
-      );
-
+      if (resultado === null) {
+        console.warn('[Cloud Sync] Favoritos: armazenamento local protegido.');
+      } else {
+        console.info('[Cloud Sync] Favoritos processados; envio remoto não confirmado.');
+      }
     } catch (error) {
-      console.error(
-        '[Firebase Sync] Falha após login:',
-        error
-      );
+      console.error('[Cloud Sync] Falha nos favoritos:', error);
+      toast.error('Não foi possível processar os favoritos.');
     }
+
+    // Progresso: o repositório retorna os dados, não um status de sincronização.
+    try {
+      await progressRepository.syncWithCloud(user);
+      console.info('[Cloud Sync] Rotina de progresso executada; envio remoto não confirmado.');
+    } catch (error) {
+      console.error('[Cloud Sync] Falha no progresso:', error);
+      toast.error('Não foi possível processar o progresso de leitura.');
+    }
+
+    // Grifos: o retorno atual não distingue sucesso de falha remota.
+    try {
+      await highlightRepository.syncWithCloud(user);
+      console.info('[Cloud Sync] Rotina de grifos executada; envio remoto não confirmado.');
+    } catch (error) {
+      console.error('[Cloud Sync] Falha nos grifos:', error);
+      toast.error('Não foi possível processar os grifos.');
+    }
+
+    // Planos: o retorno atual não confirma o envio remoto.
+    try {
+      await planProgressRepository.syncWithCloud(user);
+      console.info('[Cloud Sync] Rotina de planos executada; envio remoto não confirmado.');
+    } catch (error) {
+      console.error('[Cloud Sync] Falha nos planos:', error);
+      toast.error('Não foi possível processar os planos.');
+    }
+  } finally {
+    sincronizacoesEmAndamento.delete(userId);
+  }
+}
+
+observarUsuario(async (user) => {
+  if (user) {
+    void sincronizarDadosDaConta(user);
   }
 
   if (currentContainer) {
-    currentContainer.innerHTML =
-      template(user);
-
-    bindAccountEvents(
-      currentContainer
-    );
-
-    bindNavigationEvents(
-      currentContainer
-    );
+    currentContainer.innerHTML = template(user);
+    bindAccountEvents(currentContainer);
+    bindNavigationEvents(currentContainer);
   }
 });
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('online', () => {
+    const user = usuarioAtual();
+
+    if (user) {
+      void sincronizarDadosDaConta(user);
+    }
+  });
+}

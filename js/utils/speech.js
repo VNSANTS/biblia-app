@@ -1,3 +1,4 @@
+import { VOZ_MASCULINA_PADRAO } from '../state/voiceSettings.js';
 import { getVoiceSettings } from '../state/voiceSettings.js';
 
 const synth = window.speechSynthesis || null;
@@ -35,9 +36,10 @@ const TextToSpeech = (() => {
 
 let ptVoice = null;
 let allVoices = [];
-let currentUtterance = null;
+let currentWebUtterance = null;
 let speaking = false;
 let nativeTTS = false;
+let speechRequestId = 0;
 
 const voicesListeners = new Set();
 
@@ -71,6 +73,7 @@ async function loadNativeVoices() {
 
     if (allVoices.length > 0) {
       ptVoice =
+        allVoices.find(v => v.voiceURI === VOZ_MASCULINA_PADRAO || v.name === VOZ_MASCULINA_PADRAO) ||
         allVoices.find(v => (v.lang || '').toLowerCase() === 'pt-br') ||
         allVoices.find(v => (v.lang || '').toLowerCase().startsWith('pt')) ||
         allVoices[0];
@@ -107,6 +110,7 @@ function pickWebVoices() {
     (v.lang || '').toLowerCase().startsWith('pt');
 
   ptVoice =
+    voices.find(v => v.voiceURI === VOZ_MASCULINA_PADRAO || v.name === VOZ_MASCULINA_PADRAO) ||
     voices.find(ptBR) ||
     voices.find(pt) ||
     voices[0];
@@ -146,7 +150,8 @@ const MALE_NAME_HINTS = [
   'miguel',
   'tiago',
   'thiago',
-  'masculin'
+  'masculin',
+  'x-ptd'
 ];
 
 const FEMALE_NAME_HINTS = [
@@ -220,6 +225,7 @@ export function findVoiceByGender(genderPreference) {
     v.lang.toLowerCase().startsWith('pt');
 
   return (
+    (genderPreference === 'male' && allVoices.find(v => v.voiceURI === VOZ_MASCULINA_PADRAO || v.name === VOZ_MASCULINA_PADRAO)) ||
     allVoices.find(v => isPtBR(v) && matches(v)) ||
     allVoices.find(v => isPt(v) && matches(v)) ||
     allVoices.find(v => matches(v)) ||
@@ -244,14 +250,38 @@ async function ensureReady() {
   return false;
 }
 
+async function cancelActiveSpeech(reason = 'intentional') {
+  speaking = false;
+  if (currentWebUtterance) {
+    currentWebUtterance.intentionalCancellation = true;
+    currentWebUtterance.cancelReason = reason;
+    currentWebUtterance = null;
+  }
+
+  if (isNative()) {
+    try {
+      await TextToSpeech.stop();
+    } catch (_) {}
+    return;
+  }
+
+  if (synth) {
+    try {
+      synth.cancel();
+    } catch (_) {}
+  }
+}
+
 export async function speak(
   text,
-  { onStart, onEnd, onError } = {}
+  { onStart, onEnd, onError, onInterruption, onPause, onResume, onBoundary } = {}
 ) {
   if (!text || !text.trim()) {
     if (onEnd) onEnd();
     return false;
   }
+
+  const requestId = ++speechRequestId;
 
   const settings = getVoiceSettings() || {};
 
@@ -260,8 +290,10 @@ export async function speak(
   const voiceURI = settings.voiceURI;
 
   try {
-    await stopSpeech();
+    await cancelActiveSpeech('replacement');
   } catch (_) {}
+
+  if (requestId !== speechRequestId) return false;
 
   // =========================
   // TTS NATIVO DO ANDROID
@@ -269,6 +301,7 @@ export async function speak(
   if (isNative()) {
     try {
       await ensureReady();
+      if (requestId !== speechRequestId) return false;
 
       let voiceIndex;
 
@@ -293,11 +326,25 @@ export async function speak(
         'pt-BR';
 
       if (onStart) onStart();
+      if (requestId !== speechRequestId) return false;
 
       speaking = true;
 
-      await TextToSpeech.speak({
-        text: text.trim(),
+      const textToSpeak = text.trim();
+
+      // Proteção contra o TTS nativo ficar aguardando indefinidamente
+      // quando o Android não entrega o callback onDone em segundo plano.
+      const safeRate = Math.max(Number(rate) || 1, 0.25);
+      const estimatedMs = Math.max(
+        15000,
+        (textToSpeak.length / (11 * safeRate)) * 1000 + 15000
+      );
+      const watchdogMs = Math.min(120000, estimatedMs);
+
+      let watchdogTimer;
+
+      const nativeSpeak = TextToSpeech.speak({
+        text: textToSpeak,
         lang,
         rate,
         pitch,
@@ -308,12 +355,38 @@ export async function speak(
         queueStrategy: 0
       });
 
+      const watchdog = new Promise((resolve) => {
+        watchdogTimer = setTimeout(async () => {
+          console.warn(
+            `[BIBLIA-TTS] Watchdog acionado após ${watchdogMs}ms; recuperando leitura.`
+          );
+
+          try {
+            await TextToSpeech.stop();
+          } catch (_) {}
+
+          resolve('watchdog');
+        }, watchdogMs);
+      });
+
+      const result = await Promise.race([
+        nativeSpeak.then(() => 'done'),
+        watchdog
+      ]);
+
+      clearTimeout(watchdogTimer);
+      if (requestId !== speechRequestId) return false;
       speaking = false;
 
-      if (onEnd) onEnd();
+      if (result === 'watchdog') {
+        if (onEnd) onEnd();
+        return true;
+      }
 
+      if (onEnd) onEnd();
       return true;
     } catch (error) {
+      if (requestId !== speechRequestId) return false;
       speaking = false;
 
       console.error('Erro no TTS nativo:', error);
@@ -360,28 +433,82 @@ export async function speak(
     utterance.pitch = pitch;
     utterance.volume = 1;
 
-    currentUtterance = utterance;
+    const activeUtterance = {
+      utterance,
+      requestId,
+      intentionalCancellation: false,
+      cancelReason: null,
+      settled: false,
+      started: false,
+      ended: false,
+      boundaryCount: 0,
+      lastBoundaryCharIndex: null,
+    };
+    currentWebUtterance = activeUtterance;
+
+    const isCurrentUtterance = () =>
+      currentWebUtterance === activeUtterance && requestId === speechRequestId;
+    const settleUtterance = () => {
+      if (activeUtterance.settled || !isCurrentUtterance()) return false;
+      activeUtterance.settled = true;
+      currentWebUtterance = null;
+      speaking = false;
+      return true;
+    };
 
     utterance.onstart = () => {
+      if (!isCurrentUtterance() || activeUtterance.settled || activeUtterance.started) return;
+      activeUtterance.started = true;
       speaking = true;
       if (onStart) onStart();
     };
 
     utterance.onend = () => {
-      speaking = false;
-      currentUtterance = null;
+      activeUtterance.ended = true;
+      if (!settleUtterance()) return;
 
       if (onEnd) onEnd();
     };
 
-    utterance.onerror = error => {
-      speaking = false;
-      currentUtterance = null;
+    utterance.onpause = event => {
+      if (!isCurrentUtterance() || activeUtterance.settled) return;
+      if (onPause) onPause(event);
+    };
 
-      if (
+    utterance.onresume = event => {
+      if (!isCurrentUtterance() || activeUtterance.settled) return;
+      if (onResume) onResume(event);
+    };
+
+    utterance.onboundary = event => {
+      if (!isCurrentUtterance() || activeUtterance.settled) return;
+      activeUtterance.boundaryCount += 1;
+      if (Number.isFinite(event?.charIndex)) {
+        activeUtterance.lastBoundaryCharIndex = event.charIndex;
+      }
+      if (onBoundary) onBoundary(event);
+    };
+
+    utterance.onerror = error => {
+      if (activeUtterance.settled) return;
+      const isCancellation =
         error.error === 'canceled' ||
-        error.error === 'interrupted'
-      ) {
+        error.error === 'interrupted';
+
+      if (isCancellation && activeUtterance.intentionalCancellation) {
+        activeUtterance.settled = true;
+        return;
+      }
+
+      if (!settleUtterance()) return;
+
+      if (isCancellation) {
+        const interruption = new Error('A narração foi interrompida pelo navegador.');
+        interruption.name = 'SpeechInterruptionError';
+        interruption.code = error.error;
+        interruption.cancelReason = activeUtterance.cancelReason;
+        if (onInterruption) onInterruption(interruption);
+        else if (onError) onError(interruption);
         return;
       }
 
@@ -393,7 +520,9 @@ export async function speak(
 
     return true;
   } catch (error) {
+    if (requestId !== speechRequestId) return false;
     speaking = false;
+    currentWebUtterance = null;
 
     if (onError) onError(error);
 
@@ -401,23 +530,10 @@ export async function speak(
   }
 }
 
-export async function stopSpeech() {
+export async function stopSpeech(reason = 'intentional') {
+  speechRequestId++;
   speaking = false;
-  currentUtterance = null;
-
-  if (isNative()) {
-    try {
-      await TextToSpeech.stop();
-    } catch (_) {}
-
-    return;
-  }
-
-  if (synth) {
-    try {
-      synth.cancel();
-    } catch (_) {}
-  }
+  await cancelActiveSpeech(reason);
 }
 
 export function pauseSpeech() {
@@ -428,12 +544,32 @@ export function pauseSpeech() {
   }
 }
 
-export function resumeSpeech() {
-  if (!isNative() && synth) {
-    try {
-      synth.resume();
-    } catch (_) {}
+export async function resumeSpeech(timeoutMs = 900) {
+  if (isNative() || !synth || !currentWebUtterance) return false;
+  const activeUtterance = currentWebUtterance;
+  const boundaryCountAtResume = activeUtterance.boundaryCount;
+  const charIndexAtResume = activeUtterance.lastBoundaryCharIndex;
+
+  try {
+    synth.resume();
+  } catch (_) {
+    return false;
   }
+
+  // Os flags speaking/paused podem continuar aparentando reprodução em
+  // navegadores móveis mesmo quando não há progresso audível. Exigimos um
+  // novo evento de limite (progresso de texto) ou o término da fala.
+  const attempts = Math.max(1, Math.ceil(timeoutMs / 75));
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    await new Promise(resolve => setTimeout(resolve, 75));
+    if (activeUtterance.ended || currentWebUtterance !== activeUtterance) return activeUtterance.ended;
+    const boundaryAdvanced = activeUtterance.boundaryCount > boundaryCountAtResume &&
+      (charIndexAtResume === null || activeUtterance.lastBoundaryCharIndex === null ||
+        activeUtterance.lastBoundaryCharIndex > charIndexAtResume);
+    if (boundaryAdvanced) return true;
+  }
+
+  return false;
 }
 
 export function isSpeaking() {
